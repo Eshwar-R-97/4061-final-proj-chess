@@ -99,6 +99,23 @@ def get_engine() -> Engine:
     return _ENGINE
 
 
+START_COUNTS = {chess.QUEEN: 1, chess.ROOK: 2, chess.BISHOP: 2, chess.KNIGHT: 2}
+
+
+def material_problems(board: chess.Board) -> list[str]:
+    """Pieces beyond the starting set must come from promotions, so pawns + extras <= 8.
+
+    python-chess does not check this; Stockfish 19 refuses such positions outright.
+    """
+    out = []
+    for color, name in ((chess.WHITE, "White"), (chess.BLACK, "Black")):
+        extras = sum(max(0, len(board.pieces(pt, color)) - n) for pt, n in START_COUNTS.items())
+        pawns = len(board.pieces(chess.PAWN, color))
+        if extras and pawns + extras > 8:
+            out.append(f"impossible material for {name}: {pawns} pawns plus {extras} promoted piece(s)")
+    return out
+
+
 def build_board(placement: str, state: GameState) -> tuple[chess.Board, list[str]]:
     """Placement + game state -> board and the list of reasons it is not a valid position."""
     board = chess.Board(placement + " w - - 0 1")
@@ -111,6 +128,7 @@ def build_board(placement: str, state: GameState) -> tuple[chess.Board, list[str
     problems += [text for flag, text in STATUS_TEXT.items() if status & flag]
     if status != chess.STATUS_VALID and not problems:
         problems.append(f"invalid position (python-chess status {int(status)})")
+    problems += material_problems(board)
     if not problems:
         if board.is_checkmate():
             problems.append("position is checkmate")
@@ -144,7 +162,14 @@ def analyze(placement: str, state: GameState, *, depth: int = DEFAULT_DEPTH,
         return AnalysisResult(fen=fen, valid=False, problems=problems, depth=depth)
 
     eng = engine or get_engine()
-    move, score = eng.play(board, depth)
+    try:
+        move, score = eng.play(board, depth)
+    except (chess.engine.EngineTerminatedError, chess.engine.EngineError) as e:
+        # Stockfish exits on positions it considers impossible; restart it for the next call.
+        if engine is None:
+            close_engine()
+        return AnalysisResult(fen=fen, valid=False, problems=[f"engine rejected the position ({e})"],
+                              depth=depth, engine=eng.name)
     return AnalysisResult(fen=fen, valid=True, problems=[], best_move_uci=move.uci(),
                           best_move_san=board.san(move), score=score, depth=depth,
                           engine=eng.name)

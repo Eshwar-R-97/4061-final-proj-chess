@@ -81,3 +81,11 @@ def test_render_svg_valid_has_arrow():
                        best_move_san="e4", score={"cp": 30}, depth=18, engine="Stockfish")
     svg = render_svg(r)
     assert "arrow" in svg and "Best: e4" in svg
+
+
+def test_impossible_material():
+    # 8 white pawns plus a third rook needs a promotion that could not have happened
+    p = problems("2Rqrnk1/p3bp2/2p2pp1/1pPb3p/3P1B2/2Nb1P2/PPQ2PPP/1K1R3R", "b")
+    assert p == ["impossible material for White: 8 pawns plus 1 promoted piece(s)"]
+    # 7 pawns plus a second queen is fine
+    assert problems("4k3/8/8/8/8/8/PPPPPPP1/QQ2K3", "w") == []
