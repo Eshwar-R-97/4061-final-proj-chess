@@ -9,6 +9,8 @@ humans and a separate commit that touches only `chessvision/contract.py` and thi
 
 **If you are an agent starting work:** read this whole file first, then section 0 (what is
 already done) and section 7 (how to commit). Agent 2's detailed notes are in `docs/engine.md`.
+**Every result you produce goes in `results.md`** (section 7.1): numbers that only live in a
+terminal or a gitignored folder are lost.
 
 ## Quick start
 
@@ -34,6 +36,8 @@ python -m scripts.run_pipeline data/photos/tilt/P07.jpg --turn w --castling KQkq
 |---|---|---|
 | Bootstrap: plan, contract, config | **done** | `main` |
 | Agent 2: engine, validity checks, SVG render | **done** | `chessvision/engine/` |
+| Agent 2: reachability checks + orientation hints | **done** (5.6) | `chessvision/engine/legality.py` |
+| Results log | started | `results.md` |
 | Agent 2: ChessReD sample for Agent 1 (20 images + labels) | **done** (images are local only, see 5.2) | `data/sample/` |
 | Agent 2: the 30 positions | **done**, waiting for human review | `data/positions.csv` |
 | Agent 2: setup sheets PDF + shoot protocol | **done** | `data/capture/` |
@@ -44,7 +48,7 @@ python -m scripts.run_pipeline data/photos/tilt/P07.jpg --turn w --castling KQkq
 | Photo shoot (90 photos) | **not started** | `data/photos/` |
 | Real evaluation, figures, report | blocked on Agent 1 + shoot | `results/` |
 
-All 38 tests pass on `main` (`pytest`); the Stockfish tests skip if Stockfish is not installed.
+All 49 tests pass on `main` (`pytest`); the Stockfish tests skip if Stockfish is not installed.
 
 ---
 
@@ -100,6 +104,7 @@ chessvision/__init__.py    # empty, stays empty
 chessvision/contract.py    # section 3
 scripts/__init__.py        # empty
 tests/test_contract.py
+results.md                 # shared results log: append-only, each agent in its own section (7.1)
 ```
 
 **Environment:** Python 3.12 in `.venv` at the repo root. Stockfish installed separately
@@ -365,8 +370,44 @@ chessvision.engine.analyze(placement: str, state: GameState, *, depth: int = 18)
 chessvision.engine.render(result: AnalysisResult, out_path: str) -> None
 ```
 
-**Invalid** if `board.status() != chess.STATUS_VALID` (each flag mapped to a readable problem),
-if the position is checkmate or stalemate, or if the `GameState` fails to parse.
+**Invalid** if any of these hold (each gives a readable line in `problems`):
+1. The placement is malformed or the `GameState` fails to parse.
+2. `board.status() != chess.STATUS_VALID`: missing or extra kings, more than 8 pawns or 16 pieces
+   a side, pawns on the first or eighth rank, castling rights that don't match the king and rooks,
+   an en passant square that doesn't match the pawns, the side not to move in check, impossible
+   checks.
+3. **The board cannot come from a real game** (`chessvision/engine/legality.py`). Every rule is
+   a necessary condition, so a board that fails one is *guaranteed* to be a misread:
+   - *Promotions:* pieces beyond the starting set (2nd queen, 3rd rook or knight, 2nd bishop on
+     the same square colour) must be promoted pawns, so pawns + promoted pieces ≤ 8 per side.
+     Stockfish 19 crashes on positions that break this.
+   - *Trapped bishops:* if both pawns walling in a bishop's home square (b2/d2 for c1, e2/g2 for
+     f1, b7/d7 for c8, e7/g7 for f8) have never moved, a bishop of that square colour anywhere
+     else must be promoted.
+   - *Pawn captures:* a pawn changes file only by capturing, one file per capture, and only as
+     far as it has advanced; a pawn on its starting rank never moved. The fewest captures that
+     explain all of a side's pawns cannot exceed the number of enemy pieces missing.
+   - *Pawns can't pass through each other:* if every way of explaining the pawns leaves a White
+     and a Black pawn on their original file with the White one above, the board is impossible.
+4. The position is checkmate or stalemate (no move to recommend).
+5. Stockfish refuses the position (`engine rejected the position (...)`).
+
+**Orientation (another pose).** The model assumes the photo is taken from White's side. When a
+board is invalid, `analyze` also tries the board turned 90°, 180° and 270° and adds a `hint: …`
+line to `problems` for each rotation that would be valid, with that rotation's placement. For a
+board that is *valid* but probably upside down (White's pawns further up the board than Black's,
+and the 180° board also valid), `orientation_warning()` returns a warning that `run_pipeline`
+and `analyze_position` print; it is a heuristic, so it never makes a position invalid.
+
+**Measured** on the 174 games in `data/capture/source_games.pgn`. Run with
+`pytest tests/engine/test_legality.py`; the numbers are logged in `results.md`.
+- No position from any of the 15,897 real-game positions is flagged.
+- One random wrong square: 34.4% caught by python-chess alone, 38.0% with the new rules. Most
+  single misreads (knight ↔ bishop, an empty square read as a piece) still give a legal board.
+  That is why the review aid (5.9) and the evaluation matter.
+- Board turned 90°: 93% flagged, with the correct rotation hinted.
+- Board turned 180°: 20% proven impossible; the warning catches 95%, at a cost of 1.6% false
+  warnings on real positions.
 
 **Engine settings:** binary from `STOCKFISH_PATH`, otherwise `stockfish` on PATH; `Threads=1`,
 `Hash=64`, `Limit(depth=18)`; `game=object()` on every `play` call so the hash is cleared. Same
@@ -492,6 +533,25 @@ by the importer: which phone file became which photo).
   `docs/engine.md`) under "Decisions and spec clarifications"; the humans update this README and
   `contract.py` in a separate commit.
 
+### 7.1 Logging results: `results.md`
+
+`results.md` at the repo root is the project's lab notebook and the source for the report.
+**Both agents must log every result there**: a measurement, an experiment (e.g. wrap vs plain
+mode), a timing, an evaluation run, or a check that something works on real data. Do it in the
+same commit as the code or data that produced it.
+
+- **Append only.** Never edit or delete another entry. If a result is superseded, add a new entry
+  that says which entry it replaces.
+- **Own section only.** Agent 1 appends at the end of `## Agent 1 (vision)`, Agent 2 at the end of
+  `## Agent 2 (engine, data, evaluation)`. The humans write in `## Humans`. This keeps
+  `git pull --rebase` conflict-free.
+- **Entry format** (copy the template at the top of the file): date, title, the exact command,
+  the commit it ran on, the input data, the numbers (a small table is best), and one or two lines
+  on what it means.
+- **Real vs simulated.** Never log numbers from a folder with a `SIMULATED` marker as results.
+  If you log a dry run, put **SIMULATED** in the title.
+- When a milestone lands, also update the status table in section 0.
+
 ## 8. Definition of done (each agent, each commit)
 
 - Public API and file formats match this spec exactly.
@@ -499,6 +559,7 @@ by the importer: which phone file became which photo).
 - `pytest tests/<own folder>` and `pytest tests/test_contract.py` pass.
 - Only owned files are changed; new dependencies are in the agent's own requirements file.
 - Ambiguities and deviations are listed in the agent's docs file.
+- Every result produced is logged in `results.md` (7.1).
 
 ## 9. Human tasks and timeline
 
