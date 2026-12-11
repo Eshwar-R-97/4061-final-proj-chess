@@ -34,11 +34,12 @@ mistaken for real results. Real runs (default folders) have no marker.
 
 These are places where the README left room for interpretation. The humans should confirm them.
 
-1. **Impossible material counts as invalid.** Validity is python-chess `status()` plus
-   checkmate/stalemate, *plus* one extra rule: for each side, pawns + promoted extras ≤ 8
-   (extras = queens beyond 1, rooks/bishops/knights beyond 2). python-chess accepts e.g.
-   8 pawns + 3 rooks, but Stockfish 19 refuses such positions and exits. Misreads produce these
-   often (a pawn read as a rook), so the rule matters. If Stockfish still rejects a position,
+1. **Validity goes beyond python-chess.** Positions that no game can reach are invalid
+   (README 5.6, `chessvision/engine/legality.py`): promotions (pawns + promoted pieces ≤ 8),
+   trapped bishops, pawn captures versus missing enemy pieces, and pawns passing through each
+   other. All are necessary conditions, checked against every position of 174 real games.
+   Invalid boards get `hint:` lines for rotations that would be valid. Valid but probably
+   upside-down boards get a printed warning only. If Stockfish still rejects a position,
    `analyze` restarts it and reports "engine rejected the position" as invalid.
 2. **En passant means a legal capture.** In `positions.csv` the `ep` field is set only when an
    en passant capture is actually legal (python-chess `en_passant="legal"`), which is what the

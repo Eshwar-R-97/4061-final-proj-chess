@@ -86,6 +86,6 @@ def test_render_svg_valid_has_arrow():
 def test_impossible_material():
     # 8 white pawns plus a third rook needs a promotion that could not have happened
     p = problems("2Rqrnk1/p3bp2/2p2pp1/1pPb3p/3P1B2/2Nb1P2/PPQ2PPP/1K1R3R", "b")
-    assert p == ["impossible material for White: 8 pawns plus 1 promoted piece(s)"]
+    assert "impossible material for White: 8 pawns plus 1 promoted piece(s)" in p
     # 7 pawns plus a second queen is fine
     assert problems("4k3/8/8/8/8/8/PPPPPPP1/QQ2K3", "w") == []

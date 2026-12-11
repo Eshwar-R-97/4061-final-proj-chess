@@ -9,7 +9,8 @@ import sys
 from pathlib import Path
 
 from chessvision.contract import GameState, RecognitionResult
-from chessvision.engine import DEFAULT_DEPTH, analyze, describe, least_confident, render
+from chessvision.engine import (DEFAULT_DEPTH, analyze, describe, least_confident,
+                                orientation_warning, render)
 
 
 def main() -> int:
@@ -40,6 +41,10 @@ def main() -> int:
     print(result.to_json())
 
     highlight, caption = None, None
+    warning = orientation_warning(result.fen.split()[0], state.turn) if result.valid else None
+    if warning:
+        print(warning, file=sys.stderr)
+        caption = ["Warning: pawns face the wrong way; photo may be from Black's side."]
     if rec is not None and not result.valid:
         rows = least_confident(rec)
         highlight = [r["square"] for r in rows]

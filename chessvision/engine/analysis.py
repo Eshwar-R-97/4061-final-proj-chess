@@ -15,6 +15,8 @@ import chess.engine
 
 from chessvision.contract import AnalysisResult, GameState, validate_placement
 
+from .legality import orientation_hints, reachability_problems
+
 DEFAULT_DEPTH = 18
 HASH_MB = 64
 
@@ -99,25 +101,19 @@ def get_engine() -> Engine:
     return _ENGINE
 
 
-START_COUNTS = {chess.QUEEN: 1, chess.ROOK: 2, chess.BISHOP: 2, chess.KNIGHT: 2}
-
-
 def material_problems(board: chess.Board) -> list[str]:
-    """Pieces beyond the starting set must come from promotions, so pawns + extras <= 8.
+    """Kept for compatibility: all reachability checks now live in legality.py."""
+    return reachability_problems(board)
 
-    python-chess does not check this; Stockfish 19 refuses such positions outright.
+
+def build_board(placement: str, state: GameState, *,
+                check_orientation: bool = True) -> tuple[chess.Board, list[str]]:
+    """Placement + game state -> board and the list of reasons it is not a valid position.
+
+    Invalid if python-chess `status()` is not valid, if the board cannot come from a real game
+    (legality.py: promotions, trapped bishops, pawn captures), or if it is checkmate/stalemate.
+    For an invalid board, hints are appended when a rotated reading would be valid.
     """
-    out = []
-    for color, name in ((chess.WHITE, "White"), (chess.BLACK, "Black")):
-        extras = sum(max(0, len(board.pieces(pt, color)) - n) for pt, n in START_COUNTS.items())
-        pawns = len(board.pieces(chess.PAWN, color))
-        if extras and pawns + extras > 8:
-            out.append(f"impossible material for {name}: {pawns} pawns plus {extras} promoted piece(s)")
-    return out
-
-
-def build_board(placement: str, state: GameState) -> tuple[chess.Board, list[str]]:
-    """Placement + game state -> board and the list of reasons it is not a valid position."""
     board = chess.Board(placement + " w - - 0 1")
     board.turn = state.turn == "w"
     board.set_castling_fen(state.castling)
@@ -128,12 +124,14 @@ def build_board(placement: str, state: GameState) -> tuple[chess.Board, list[str
     problems += [text for flag, text in STATUS_TEXT.items() if status & flag]
     if status != chess.STATUS_VALID and not problems:
         problems.append(f"invalid position (python-chess status {int(status)})")
-    problems += material_problems(board)
+    problems += reachability_problems(board)
     if not problems:
         if board.is_checkmate():
             problems.append("position is checkmate")
         elif board.is_stalemate():
             problems.append("position is stalemate")
+    if problems and check_orientation:
+        problems += orientation_hints(placement, state.turn)
     return board, problems
 
 
