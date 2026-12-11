@@ -5,7 +5,10 @@
 This README is the project plan and the shared spec. Two agents build the system in parallel:
 **Agent 1** owns the vision pipeline and **Agent 2** owns the engine, the image data and the
 evaluation. Sections 2–6 are binding on both agents. Changing them requires agreement from both
-humans and a separate PR that touches only `chessvision/contract.py` and this README.
+humans and a separate commit that touches only `chessvision/contract.py` and this README.
+
+**If you are an agent starting work:** read this whole file first, then section 0 (what is
+already done) and section 7 (how to commit). Agent 2's detailed notes are in `docs/engine.md`.
 
 ## Quick start
 
@@ -22,6 +25,26 @@ python -m scripts.analyze_position --placement rnbqkbnr/pppppppp/8/8/4P3/8/PPPP1
 # Full pipeline (once both halves are merged)
 python -m scripts.run_pipeline data/photos/tilt/P07.jpg --turn w --castling KQkq --ep - --svg out.svg
 ```
+
+---
+
+## 0. Status (update this when a milestone lands)
+
+| Piece | State | Where |
+|---|---|---|
+| Bootstrap: plan, contract, config | **done** | `main` |
+| Agent 2: engine, validity checks, SVG render | **done** | `chessvision/engine/` |
+| Agent 2: ChessReD sample for Agent 1 (20 images + labels) | **done** (images are local only, see 5.2) | `data/sample/` |
+| Agent 2: the 30 positions | **done**, waiting for human review | `data/positions.csv` |
+| Agent 2: setup sheets PDF + shoot protocol | **done** | `data/capture/` |
+| Agent 2: photo importer | **done**, waiting for the shoot | `scripts/ingest_photos.py` |
+| Agent 2: evaluation + figures | **done**, tested on simulated data only | `scripts/evaluate.py`, `scripts/make_figures.py` |
+| Agent 2: end-to-end script + review aid | **done**, waiting for Agent 1's `recognize` | `scripts/run_pipeline.py` |
+| Agent 1: vision pipeline | **not started** | `chessvision/vision/` |
+| Photo shoot (90 photos) | **not started** | `data/photos/` |
+| Real evaluation, figures, report | blocked on Agent 1 + shoot | `results/` |
+
+All 38 tests pass on `main` (`pytest`); the Stockfish tests skip if Stockfish is not installed.
 
 ---
 
@@ -290,6 +313,13 @@ Fetch about 20 ChessReD test-split images, spread across games, without download
 (gitignored, licence) and `data/sample/labels.csv` (`image,placement`), with placements built
 from ChessReD's `annotations.json`, where a missing square means empty.
 
+**As built:** 20 images, one per game where possible, seed 0. `labels.csv` has two extra columns
+after the spec's, `game_id` and `move_id`. The images are 3072×3072 JPEGs (~2 MB each); resize
+them as in 4.3. **They are not all taken from White's side**: ChessReD uses varied viewpoints,
+and the labels (and the model's output) are in board coordinates regardless of camera side.
+Our own photos are always from White's side. The images are gitignored, so on a fresh clone
+run `python -m scripts.fetch_chessred_sample` to get them (about 46 MB, under a minute).
+
 ### 5.3 Choosing the positions: `scripts/select_positions.py`
 
 30 positions from real games in a public PGN source, fixed random seed.
@@ -300,6 +330,13 @@ from ChessReD's `annotations.json`, where a missing square means empty.
 - **Split:** `P01`–`P05` are `dev` (one per density group plus 2 random), `P06`–`P30` are `test`.
 
 The humans review `data/positions.csv` before the shoot.
+
+**As built:** 174 finished classical games from two Lichess broadcasts (Kazakhstan Chess Cup
+2026 Finals, 8th Yerevan Open 2026; CC0), cached in `data/capture/source_games.pgn` so the
+selection is reproducible offline. Candidates start at ply 16; one position per game; seed 4061.
+Result: 10 crowded / 10 mid / 10 sparse, 16 Black to move, 5 with castling rights, 2 with en
+passant. The `source` column is `Event rRound White-Black after N.SAN URL`. **The `ep` field is
+set only when an en passant capture is actually legal**, which is what a user would enter.
 
 ### 5.4 Shoot materials
 
@@ -317,6 +354,10 @@ completeness, resolution (shorter side ≥ 2000 px) and leftovers, and writes
 `data/capture/manifest.csv`. `--map FILE` (`original_filename,position_id,angle`) is the fallback
 when the order got mixed up.
 
+**As built:** order comes from the EXIF capture time (file name as fallback); iPhone HEIC files
+are converted to JPEG with macOS `sips` (or set the camera to "Most Compatible"); `--dry-run`
+prints the plan without copying; exits 1 if anything is missing, duplicated or too small.
+
 ### 5.6 Engine and validity
 
 ```python
@@ -330,6 +371,10 @@ if the position is checkmate or stalemate, or if the `GameState` fails to parse.
 **Engine settings:** binary from `STOCKFISH_PATH`, otherwise `stockfish` on PATH; `Threads=1`,
 `Hash=64`, `Limit(depth=18)`; `game=object()` on every `play` call so the hash is cleared. Same
 settings for predicted and reference positions, so the same position always gives the same move.
+
+**Engine failures:** if Stockfish still crashes or refuses a position, `analyze` restarts it
+and returns the position as invalid with the problem `engine rejected the position (...)`.
+The engine is closed automatically at interpreter exit.
 
 **Rendering:** SVG via `chess.svg`; arrow when valid, problems as a caption when invalid.
 
@@ -358,6 +403,21 @@ Reads only `data/positions.csv` and `RecognitionResult` JSON, so it needs no vis
 `python -m tests.engine.make_fake_results` writes synthetic recognition results (k random
 squares corrupted) so the evaluation and figures can be built and checked before real data exists.
 
+**As built:** options `--positions --recognition-dir --split test|dev|all --depth --out`.
+Reference moves are recomputed automatically if the engine version, depth or position changes.
+Dry run on simulated data:
+
+```bash
+python -m tests.engine.make_fake_results                      # → results/fake/recognition
+python -m scripts.evaluate --recognition-dir results/fake/recognition --out results/fake/eval
+python -m scripts.make_figures --eval-dir results/fake/eval \
+    --recognition-dir results/fake/recognition --out results/fake/figures
+```
+
+Fake results carry a `SIMULATED` marker file; `evaluate` copies it into its output folder and
+`make_figures` stamps "SIMULATED DATA" on every figure and the table. **Never report numbers from
+a folder that has this marker.** Real runs use the default folders and have no marker.
+
 ### 5.8 Figures: `scripts/make_figures.py`
 
 | File | Content |
@@ -377,6 +437,11 @@ One fixed colour per angle across every figure.
   the **only** file where the two halves meet.
 - Review aid: when a position is invalid, list the 5 least-confident squares from `probs`.
 
+**As built:** `scripts/run_pipeline.py` imports `chessvision.vision.recognize` lazily, so it
+already works with `--recognition FILE.json` (skip vision) and exits 2 with a clear message if the
+vision half is missing. Exit codes: 0 valid, 1 invalid, 2 vision unavailable. Agent 1 only has to
+provide `recognize()` exactly as in 4.2.
+
 ---
 
 ## 6. Data conventions
@@ -395,6 +460,10 @@ One fixed colour per angle across every figure.
 (always lowercase, always these three). Taken from White's side. Not in git: share originals
 through a shared drive folder.
 
+**Shoot files:** `data/capture/setup_sheets.pdf` (print this), `data/capture/PROTOCOL.md`,
+`data/capture/source_games.pgn` (source of the positions), `data/capture/manifest.csv` (written
+by the importer: which phone file became which photo).
+
 **Crops (optional):** `data/crops.csv` (`angle,position_id,left,top,right,bottom`), owned by Agent 1.
 
 **Generated outputs:** everything under `results/` is generated and gitignored.
@@ -406,24 +475,30 @@ through a shared drive folder.
 
 ## 7. Parallel work without merge conflicts
 
-- **Branches:** Agent 1 on `agent1/vision`, Agent 2 on `agent2/engine`, both from `main`,
-  merged by PR.
+- **Commits go straight to `main`** (the humans decided this once the file split was in place;
+  the old `agent2/engine` branch is merged and no longer used). Workflow for every agent:
+  `git pull --rebase` → work → `pytest` → commit only your own files → `git pull --rebase` →
+  `git push`. Because the file lists don't overlap, a rebase never conflicts. If one does,
+  someone edited a file they don't own: stop and tell the humans.
+- **Commit messages** start with the area: `Vision: …`, `Engine: …`, `Data: …`, `Eval: …`,
+  `Docs: …`.
 - **No shared files:** the lists in 4.1 and 5.1 don't overlap; the bootstrap files (section 2)
   are read-only to both.
 - **Dependencies:** each agent adds packages only to its own `requirements/*.txt`.
 - **Handoffs happen through files:** Agent 2 → Agent 1: `data/sample/`, `data/positions.csv`,
   `data/photos/`. Agent 1 → Agent 2: `results/recognition/**.json`.
 - **The code meets only in** `scripts/run_pipeline.py`.
-- **If the spec is unclear:** note it in the PR description; the humans update this README and
-  `contract.py` in a separate PR.
+- **If the spec is unclear:** note it in your own docs file (`docs/vision.md` or
+  `docs/engine.md`) under "Decisions and spec clarifications"; the humans update this README and
+  `contract.py` in a separate commit.
 
-## 8. Definition of done (each agent, each PR)
+## 8. Definition of done (each agent, each commit)
 
 - Public API and file formats match this spec exactly.
 - Command-line tools run from the repo root.
 - `pytest tests/<own folder>` and `pytest tests/test_contract.py` pass.
 - Only owned files are changed; new dependencies are in the agent's own requirements file.
-- The PR description lists ambiguities and deviations.
+- Ambiguities and deviations are listed in the agent's docs file.
 
 ## 9. Human tasks and timeline
 
