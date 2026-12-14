@@ -25,8 +25,29 @@ folder as real results; if you log a dry run, put **SIMULATED** in the title.
 
 ## Agent 1 (vision)
 
-_No entries yet. Expected first entries: wrap vs plain input mode on the 20 sample images
-(README 4.5 step 2), crop decision on P01–P05, CPU time per image._
+### 2026-12-14: Input mode and square order on the ChessReD sample
+- **Command:** `python -m chessvision.vision.check_sample`
+- **Commit:** 0e13001
+- **Data:** the 20 ChessReD test-split images in `data/sample/` (3072×3072, varied viewpoints,
+  centred square = whole image)
+- **Result:**
+
+  | mode | square accuracy | boards fully correct | mean wrong squares | s/image |
+  |---|---|---|---|---|
+  | **wrap** | **94.1%** | **2/20** | **3.80** | 1.12 |
+  | plain | 65.4% | 0/20 | 22.15 | 1.08 |
+
+- **Meaning:** `wrap` is the default (README 4.5 step 2). It is in line with the paper (15.26% of
+  boards fully correct and about 3.4 wrong squares per board on their full test split), which also
+  confirms the square order. On this Mac, torch's own float→uint8 cast wraps as well, so the
+  authors' preprocessing bug is not x86-only.
+
+### 2026-12-14: CPU time per image
+- **Command:** `python -m chessvision.vision.check_sample` (timing column)
+- **Commit:** 0e13001
+- **Data:** 20 sample images, 1024×1024 input, both modes
+- **Result:** about 1.1 s per forward pass on an Apple M5 (arm64), torch 2.15.0, CPU only.
+- **Meaning:** all 90 shoot photos take under 2 minutes.
 
 ---
 
@@ -99,6 +120,24 @@ _No entries yet. Expected first entries: wrap vs plain input mode on the 20 samp
 - **Result:** all output files and the 5 figures + table are produced in about 30 s (Stockfish 19,
   depth 18); every figure is stamped SIMULATED DATA. No numbers are reported: they are invented.
 - **Meaning:** the evaluation is ready for Agent 1's real output; only the input folder changes.
+
+### 2026-12-14: Validity checks and review aid on real model errors
+- **Command:** scratch script: `recognize()` on every sample image, then
+  `build_board(placement, GameState(turn))` for both sides to move, and `least_confident(rec, 5)`
+- **Commit:** 0e13001
+- **Data:** the 20 ChessReD sample images, wrap mode
+- **Result:**
+
+  | | count |
+  |---|---|
+  | boards with at least one wrong square | 18 / 20 |
+  | of those, flagged invalid (with either side to move) | 6 / 18 |
+  | wrong squares that are among the 5 least-confident squares | 41 / 76 (54%) |
+
+  All 6 invalid boards were caught by king rules (missing or extra king); no board was caught by
+  the reachability rules alone.
+- **Meaning:** on real errors, validity flags a third of the wrong boards, and the review aid
+  points at about half of the wrong squares. "Valid" must not be read as "correct" in the report.
 
 ---
 

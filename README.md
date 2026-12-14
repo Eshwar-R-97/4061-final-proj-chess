@@ -18,6 +18,8 @@ terminal or a gitignored folder are lost.
 python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 brew install stockfish                      # or set STOCKFISH_PATH
+python -m scripts.download_weights          # 1.06 GB checkpoint → weights/
+python -m scripts.fetch_chessred_sample     # 20 ChessReD images → data/sample/images/
 pytest                                      # contract + both halves' tests
 
 # Engine half: analyse a position typed by hand
@@ -43,12 +45,14 @@ python -m scripts.run_pipeline data/photos/tilt/P07.jpg --turn w --castling KQkq
 | Agent 2: setup sheets PDF + shoot protocol | **done** | `data/capture/` |
 | Agent 2: photo importer | **done**, waiting for the shoot | `scripts/ingest_photos.py` |
 | Agent 2: evaluation + figures | **done**, tested on simulated data only | `scripts/evaluate.py`, `scripts/make_figures.py` |
-| Agent 2: end-to-end script + review aid | **done**, waiting for Agent 1's `recognize` | `scripts/run_pipeline.py` |
-| Agent 1: vision pipeline | **not started** | `chessvision/vision/` |
+| Agent 2: end-to-end script + review aid | **done**, works photo → move on sample images | `scripts/run_pipeline.py` |
+| Agent 1: model, preprocessing, `recognize()` | **done**; wrap mode chosen (94.1% squares on the sample) | `chessvision/vision/` |
+| Agent 1: `recognize`, `batch_recognize`, crop picker, sample check | **done**, waiting for the shoot | `scripts/`, `chessvision/vision/` |
 | Photo shoot (90 photos) | **not started** | `data/photos/` |
-| Real evaluation, figures, report | blocked on Agent 1 + shoot | `results/` |
+| Real evaluation, figures, report | blocked on the shoot | `results/` |
 
-All 49 tests pass on `main` (`pytest`); the Stockfish tests skip if Stockfish is not installed.
+All 55 tests pass on `main` (`pytest`); the Stockfish tests skip if Stockfish is not installed, and
+the model tests skip until the checkpoint and sample images are downloaded.
 
 ---
 
@@ -243,6 +247,12 @@ chessvision.vision.recognize(image_path: str, *, crop_box=None,
 **Checkpoint:** path from the env var `CHESS_CKPT`, default `weights/chessresnext.ckpt`.
 `scripts/download_weights.py` fetches it from the authors' Google Drive link (in their README)
 with `gdown`.
+
+**As built** (details in `docs/vision.md`): the default input mode is **`wrap`** (94.1% of
+squares and 2/20 boards right on the sample, against 65.4% and 0/20 for `plain`); `crop_box` is
+always the box actually used; about 1.1 s per image on an Apple M5 CPU. Extra tools:
+`python -m chessvision.vision.check_sample` (accuracy per mode on the sample) and
+`python -m chessvision.vision.crops` (click two board corners per photo → `data/crops.csv`).
 
 **Model:** `torchvision.models.resnext101_32x8d(weights=None)`; keep all layers except the final
 fc as `feature_extractor` (an `nn.Sequential`); add `classifier = nn.Linear(2048, 832)`.
