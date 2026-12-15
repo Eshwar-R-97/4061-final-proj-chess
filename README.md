@@ -23,6 +23,8 @@
 > python -m scripts.track_game data/game/videos/overhead.mov        # moves + Stockfish advice
 > python -m scripts.eval_tracking data/game/videos/overhead.mov --with-model
 > python -m scripts.render_tracking data/game/videos/overhead.mov   # demo clip for the report
+> python -m scripts.make_tracking_figures data/game/videos/overhead.mov  # system, evidence, comparison figures
+> python -m scripts.wordcount docs/report/draft.md                  # report draft: words + placeholders left
 > ```
 >
 > The hand detector downloads `weights/hand_landmarker.task` (MediaPipe, 7.8 MB) on first use.
@@ -80,7 +82,7 @@ python -m scripts.run_pipeline data/photos/tilt/P07.jpg --turn w --castling KQkq
 | Game tracker (video) | **built**, 74/74 plies on synthetic video; waiting for the recorded game | `chessvision/tracker/`, `docs/tracker.md` |
 | Test game + recording guide | **done** | `data/game/` |
 | Recording of the game | **not started** | `data/game/videos/` (gitignored) |
-| Report | notes started | `docs/report/` |
+| Report | **full draft** (1,937 words, placeholders for the video results) | `docs/report/draft.md` |
 
 All 64 tests pass on `main` (`pytest`); the Stockfish tests skip if Stockfish is not installed, and
 the model tests skip until the checkpoint and sample images are downloaded.

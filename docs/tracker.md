@@ -41,6 +41,7 @@ moves (PGN) + Stockfish best move after each                    scripts/track_ga
 | Track + Stockfish advice | `python -m scripts.track_game VIDEO [--no-hands] [--tilt] [--evidence model]` |
 | Evaluate against `data/game/moves.csv` | `python -m scripts.eval_tracking VIDEO [--with-model] [--plies N]` |
 | Demo video | `python -m scripts.render_tracking VIDEO [--start S --end S]` |
+| Report figures | `python -m scripts.make_tracking_figures VIDEO` (figT1 system, figT2 evidence, figT3 comparison) |
 | Synthetic video (tests only) | `chessvision.tracker.synth.make_video(path, moves)` |
 
 ## Design decisions (and why)
