@@ -244,6 +244,34 @@ folder as real results; if you log a dry run, put **SIMULATED** in the title.
 
 ---
 
+## Tracker (video)
+
+### 2026-12-15: Tracker on synthetic video (code validation, not evaluation)
+- **Command:** `pytest tests/tracker` and a scratch script with
+  `chessvision.tracker.synth.make_video` (drawn board in perspective, skin-coloured blob as the
+  hand, sensor noise and exposure flicker), `track(..., truth=moves)` (oracle) and `track(...)` (free)
+- **Commit:** fffc8c9
+- **Data:** SYNTHETIC: the 74 plies of the test game (data/game/moves.csv), 8 fps
+- **Result:**
+
+  | video | oracle per-move | free run |
+  |---|---|---|
+  | normal pace (1.5 s pauses) | 74/74 | all 74 exact |
+  | short pauses (0.6 s) | 74/74 | all 74 exact |
+  | two moves without a pause, 4 times | 73/74 | first error at ply 32 (see below) |
+  | normal pace, with the MediaPipe hand check on | 74/74 | all 74 exact |
+
+  The one miss: 16...f5 and 17.exf6 (en passant) played without a pause were read as 16...f6
+  17.exf6, which leads to the **same position**; no system can tell these apart from the end
+  states. The board is right afterwards.
+- **Meaning:** the matcher handles castling, en passant, promotion, ambiguous captures (15...Ndxe5,
+  two knights can take) and pairs of moves. Problems found and fixed on the way (docs/tracker.md):
+  noise counted as motion, a resting hand accepted as a finished move (consistency check +
+  reference refresh), pair search not triggered when a pair changes only 2 squares. Real numbers
+  need the recorded game.
+
+---
+
 ## Humans
 
 _Shoot notes, decisions, and anything for the report._

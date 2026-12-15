@@ -1,0 +1,79 @@
+# Report notes (collected while building; turn into prose for the final report)
+
+Report: 2,000–3,000 words (hard limit, captions included), prose not bullets, every figure
+referenced and captioned. Sections and points below follow the grading rubric.
+
+## Story in one paragraph
+
+We proposed to read a chess position from a single phone photo with the recent end-to-end model
+of Masouris & van Gemert (VISAPP 2024) and to study how camera angle affects it. Reproducing
+their preprocessing on ChessReD worked (94.1% of squares, matching the paper), but on our own
+set (90 photos: 30 positions × overhead/tilt/low) the model failed: 0/25 boards and 6–11% of
+occupied squares right, and no preprocessing fix (zoom-out, grayscale, brown→black recolouring)
+helped. The model has learned its training set's pieces, not chess pieces. So we changed the
+problem: instead of recognising pieces in one photo, we follow a game from video. Knowing the
+starting position and the rules of chess, the system only needs to see which squares change
+(empty / white / black, changed or not), which it learns from the first frame of the same video:
+no training, any chess set. The recent method stays as the baseline on the same video.
+
+## 4.1 System and contribution
+- What: fixed-camera video of a game → move list (PGN) + Stockfish's best move after each move.
+- Who for: players who want a record and analysis of an over-the-board game without an
+  electronic board.
+- Ours: the per-square evidence (self-calibrated from the start position), quiet-moment logic,
+  legal-move matching incl. pairs, consistency check and reference refresh, evaluation protocol
+  (oracle vs free), the photo study of the recent method on our set, the validity rules,
+  the reimplementation of the authors' preprocessing (wrap mode).
+- From others: the recent model and checkpoint, MediaPipe hands, python-chess, Stockfish, OpenCV.
+
+## 4.2 Data
+- Photos (2026-12-15): 30 positions from real games chosen for our incomplete set (missing one
+  White rook, one Black rook, one Black pawn), ordered by piece count, × 3 angles (overhead,
+  tilt ~35°, low ~65°), iPhone 24 MP HEIC → JPEG. Representative figure: contact sheet.
+- Video: one real game (Peralta–Mareco, 37 moves, castling both sides, en passant, promotion,
+  17 captures, 8 checks), replayed from a printed move sheet; overhead fixed phone, AE/AF lock;
+  optional tilt / fast / lighting-change recordings for controlled comparisons.
+- Stand-ins for the missing pieces (a dark object for the d7 pawn and a8 rook, a light one for
+  the a1 rook and the promoted queen): harmless for the tracker, which only needs light vs dark.
+- Public data: 20 ChessReD test images, only to verify the reimplementation.
+- Hard cases expected: captures (destination stays occupied), en passant (captured pawn not on
+  the destination), castling (4 squares), promotion, hands resting on pieces, nudged pieces.
+
+## 4.3 Method
+- Diagram: see docs/tracker.md pipeline; mark MediaPipe and the baseline model as external.
+- Key choices: docs/tracker.md "Design decisions" 1–9.
+
+## 4.4 Results (to fill in from results.md once the video is recorded)
+- Main comparison table: ours+hands / ours (motion only) / tracker with the recent model's
+  per-square evidence / recent model alone per frame; oracle per-move accuracy, free-run plies
+  before first error, accuracy by move type.
+- Photo study: 0/25 boards; fig2, fig5 heatmaps; the preprocessing experiments table.
+- Success figure: a capture or castling correctly found (before/after warped boards, changed
+  squares heat map, chosen move). Failure figure: the most informative error, with the component
+  that caused it.
+- Video clip: scripts/render_tracking.py output (link from the report).
+- Synthetic validation (not evaluation): 74/74, 74/74, 73/74 (ambiguous f5+exf6 pair).
+
+## 4.5 Relationship to published work
+- Masouris & van Gemert: single image, learned 13-class per square, needs training data of the
+  same set; ours: video + rules, 3-class + change, self-calibrated. Compare on the same frames.
+- Earlier pipelines (board detection, square crops, piece classifiers) and commercial e-boards;
+  move tracking from video in hobby projects: we do not claim novelty of the idea, we measure it.
+- Course material: homography, image differencing / background subtraction, colour spaces (Lab),
+  Gaussian classifiers, robust statistics (median/MAD).
+
+## 4.6 Reflection, limitations, future work
+- Changed after the progress demo: from single-photo recognition across angles to video
+  tracking, because the recent method did not transfer to our set (evidence above). Record any
+  peer feedback from Dec 10 here: ______
+- Limitations: needs the game from the start; persistent errors; fixed camera; promotion piece.
+- Future work: use a recognition model only to (re)initialise from a mid-game position, with
+  the tracker's legality constraints; fine-tune the recognition model on frames the tracker
+  labels automatically (self-labelling from video).
+
+## Figures planned
+1. Photo study: example photos (3 angles) + the model's wrong boards (fig1 from make_figures).
+2. System diagram.
+3. Tracker evidence for one move: before/after warp, P(changed) heat map, chosen move.
+4. Main comparison bar chart (per-move accuracy by variant, with move-type breakdown).
+5. Failure case.

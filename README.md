@@ -1,4 +1,31 @@
-# Chess Photo → Best Move
+# Chess: from camera to best move
+
+> **Project change (2026-12-15).** The original plan (sections 1–9 below) read a position from
+> one photo with the recent end-to-end model of Masouris & van Gemert. On our own chess set that
+> model failed (0/25 boards, 6–11% of occupied squares; `results.md`), and recolouring or
+> reframing the photos did not help. The project now **follows a game from a fixed-camera
+> video**: knowing the starting position and the rules, it only needs to see which squares
+> change, which needs no training and works with any set. The recent method stays as the
+> baseline, run on our photos and on the same video. Everything below still works and is used
+> for the baseline and the engine half.
+>
+> | What | Where |
+> |---|---|
+> | Tracker method and design decisions | `docs/tracker.md` |
+> | Tracker code | `chessvision/tracker/` (geometry, video, hands, evidence, matcher, track, synth) |
+> | Test game: PGN, move list, printable move sheet, recording guide | `data/game/` |
+> | Calibrate / track / evaluate / demo video | `scripts/calibrate_video.py`, `track_game.py`, `eval_tracking.py`, `render_tracking.py` |
+> | Report notes (by rubric section) and citations | `docs/report/notes.md`, `docs/report/citations.md` |
+> | All results so far | `results.md` |
+>
+> ```bash
+> python -m scripts.calibrate_video data/game/videos/overhead.mov   # click a1, h1, h8, a8 once
+> python -m scripts.track_game data/game/videos/overhead.mov        # moves + Stockfish advice
+> python -m scripts.eval_tracking data/game/videos/overhead.mov --with-model
+> python -m scripts.render_tracking data/game/videos/overhead.mov   # demo clip for the report
+> ```
+>
+> The hand detector downloads `weights/hand_landmarker.task` (MediaPipe, 7.8 MB) on first use.
 
 **Team:** Shaan Sidhu, Eshwar Rajasekar · Computer Vision final project
 
@@ -50,9 +77,12 @@ python -m scripts.run_pipeline data/photos/tilt/P07.jpg --turn w --castling KQkq
 | Agent 1: `recognize`, `batch_recognize`, crop picker, sample check | **done**, waiting for the shoot | `scripts/`, `chessvision/vision/` |
 | Photo shoot (90 photos) | **done** 2026-12-15; HEICs in `data/capture/raw_heic/` (not in git), JPEGs via `data/capture/convert_heic.py` | `data/photos/` |
 | Real evaluation, figures | **done**: 0/25 boards, 6–11% of occupied squares right; the model does not transfer to our set (results.md) | `results/` |
-| Report | not started | |
+| Game tracker (video) | **built**, 74/74 plies on synthetic video; waiting for the recorded game | `chessvision/tracker/`, `docs/tracker.md` |
+| Test game + recording guide | **done** | `data/game/` |
+| Recording of the game | **not started** | `data/game/videos/` (gitignored) |
+| Report | notes started | `docs/report/` |
 
-All 55 tests pass on `main` (`pytest`); the Stockfish tests skip if Stockfish is not installed, and
+All 64 tests pass on `main` (`pytest`); the Stockfish tests skip if Stockfish is not installed, and
 the model tests skip until the checkpoint and sample images are downloaded.
 
 ---
@@ -560,7 +590,8 @@ same commit as the code or data that produced it.
 - **Append only.** Never edit or delete another entry. If a result is superseded, add a new entry
   that says which entry it replaces.
 - **Own section only.** Agent 1 appends at the end of `## Agent 1 (vision)`, Agent 2 at the end of
-  `## Agent 2 (engine, data, evaluation)`. The humans write in `## Humans`. This keeps
+  `## Agent 2 (engine, data, evaluation)`, tracker results go at the end of `## Tracker (video)`.
+  The humans write in `## Humans`. This keeps
   `git pull --rebase` conflict-free.
 - **Entry format** (copy the template at the top of the file): date, title, the exact command,
   the commit it ran on, the input data, the numbers (a small table is best), and one or two lines
