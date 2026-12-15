@@ -7,6 +7,7 @@ Photograph each position's page before its three board photos (see data/capture/
 Usage: python -m scripts.make_setup_sheets [--positions data/positions.csv]
 """
 import argparse
+from collections import Counter
 import csv
 from pathlib import Path
 
@@ -35,12 +36,31 @@ def piece_list(placement: str, color: bool) -> str:
     return "   ".join(parts)
 
 
+SHORT = {"K": "king", "Q": "queen", "R": "rook", "B": "bishop", "N": "knight", "P": "pawn"}
+
+
+def changes(prev: str | None, nxt: str) -> str:
+    """Pieces to take off / put back from the previous position (by colour and type)."""
+    count = lambda p: Counter(ch for ch in p if ch.isalpha())
+    if prev is None:
+        return "Start: set up the full position."
+    off, on = count(prev) - count(nxt), count(nxt) - count(prev)
+    fmt = lambda c: ", ".join(f"{n}× {'White' if s.isupper() else 'Black'} {SHORT[s.upper()]}"
+                              for s, n in sorted(c.items(), key=lambda x: (x[0].islower(), x[0]))) or "nothing"
+    return f"From previous: take off {fmt(off)}; put back {fmt(on)}. Then move pieces to match."
+
+
 def cover(pdf, rows) -> None:
     fig = plt.figure(figsize=(8.5, 11))
     fig.text(0.08, 0.92, "Chess photo shoot: setup sheets", fontsize=22, weight="bold")
     lines = [
         f"{len(rows)} positions: {sum(r['split'] == 'dev' for r in rows)} dev, "
         f"{sum(r['split'] == 'test' for r in rows)} test.",
+        "",
+        "Positions are in shooting order, most pieces first, so you mostly take",
+        "pieces off. Each page says what to take off / put back from the page before.",
+        "The set is missing 1 White rook, 1 Black rook, 1 Black pawn; no position",
+        "needs them.",
         "",
         "For each position, in this order:",
         "  1. Set up the board from the sheet and check it square by square.",
@@ -64,7 +84,7 @@ def cover(pdf, rows) -> None:
     plt.close(fig)
 
 
-def sheet(pdf, r) -> None:
+def sheet(pdf, r, prev: str | None = None) -> None:
     fig = plt.figure(figsize=(8.5, 11))
     fig.text(0.5, 0.93, r["position_id"], fontsize=72, weight="bold", ha="center", va="center")
     fig.text(0.5, 0.875, f"{r['split']} set", fontsize=14, ha="center", color="#555")
@@ -79,6 +99,8 @@ def sheet(pdf, r) -> None:
         f"Black  {piece_list(r['placement'], chess.BLACK)}",
         f"Placement: {r['placement']}",
     ]
+    fig.text(0.08, 0.185, changes(prev, r["placement"]), fontsize=10, va="top", color="#b35900",
+             wrap=True)
     fig.text(0.08, 0.31, "\n".join(info), fontsize=11, va="top", family="DejaVu Sans Mono", linespacing=1.8)
 
     for k, angle in enumerate(ANGLES):
@@ -104,8 +126,10 @@ def main() -> None:
     Path(args.out).parent.mkdir(parents=True, exist_ok=True)
     with PdfPages(args.out) as pdf:
         cover(pdf, rows)
+        prev = None
         for r in rows:
-            sheet(pdf, r)
+            sheet(pdf, r, prev)
+            prev = r["placement"]
     print(f"wrote {args.out} ({len(rows) + 1} pages)")
 
 
