@@ -1,0 +1,105 @@
+"""Per-square evidence from a warped board image: occupancy state and change.
+
+Two questions per square, no piece recognition:
+  * state: empty, white piece or black piece (3 classes), from a nearest-prototype classifier
+    whose prototypes are learned from the *starting position* (where every square's state is
+    known) and refreshed after every accepted move with the tracked state as labels;
+  * change: how different the square looks from the last accepted board (reference).
+"""
+from __future__ import annotations
+
+import cv2
+import numpy as np
+
+from .geometry import WARP, is_light, square_rois
+
+EMPTY, WHITE, BLACK = 0, 1, 2
+STATE_NAMES = ["empty", "white", "black"]
+LIGHT = np.array([is_light(i) for i in range(64)])
+
+
+def states_of(board) -> np.ndarray:
+    """python-chess board -> 64 states in contract order (a8 first)."""
+    import chess
+    out = np.zeros(64, dtype=np.int64)
+    for i in range(64):
+        p = board.piece_at(chess.square(i % 8, 7 - i // 8))
+        out[i] = EMPTY if p is None else (WHITE if p.color else BLACK)
+    return out
+
+
+class SquareFeatures:
+    """Descriptor per square: Lab mean (3), L std, mean gradient magnitude, dark-pixel fraction,
+    bright-pixel fraction -> 7 numbers. Plus the raw Lab ROI for change detection."""
+
+    def __init__(self, inner: float = 0.6, shift: float = 0.0):
+        self.rois = square_rois(WARP, inner, shift)
+
+    def __call__(self, warped_bgr: np.ndarray) -> tuple[np.ndarray, list[np.ndarray]]:
+        lab = cv2.cvtColor(warped_bgr, cv2.COLOR_BGR2LAB).astype(np.float32)
+        L = lab[..., 0]
+        gx = cv2.Sobel(L, cv2.CV_32F, 1, 0, ksize=3)
+        gy = cv2.Sobel(L, cv2.CV_32F, 0, 1, ksize=3)
+        grad = np.sqrt(gx * gx + gy * gy)
+        feats, patches = [], []
+        for (y0, y1, x0, x1) in self.rois:
+            y0, x0 = max(y0, 0), max(x0, 0)
+            p = lab[y0:y1, x0:x1]
+            l = p[..., 0]
+            feats.append([p[..., 0].mean(), p[..., 1].mean(), p[..., 2].mean(), l.std(),
+                          grad[y0:y1, x0:x1].mean(), (l < 60).mean() * 100, (l > 200).mean() * 100])
+            patches.append(p)
+        return np.array(feats, dtype=np.float32), patches
+
+
+class StateModel:
+    """Gaussian (diagonal) prototype per (state, square colour); 6 prototypes."""
+
+    def __init__(self, var_floor: float = 4.0, momentum: float = 0.2):
+        self.mu = np.zeros((3, 2, 7), dtype=np.float32)
+        self.var = np.ones((3, 2, 7), dtype=np.float32)
+        self.var_floor = var_floor
+        self.momentum = momentum
+        self.fitted = False
+
+    def fit(self, feats: np.ndarray, states: np.ndarray, blend: float = 1.0) -> None:
+        for s in range(3):
+            for c, light in enumerate((False, True)):
+                m = (states == s) & (LIGHT == light)
+                if m.sum() < 2:
+                    continue
+                mu, var = feats[m].mean(0), feats[m].var(0) + self.var_floor
+                if not self.fitted or blend >= 1.0:
+                    self.mu[s, c], self.var[s, c] = mu, var
+                else:
+                    self.mu[s, c] = (1 - blend) * self.mu[s, c] + blend * mu
+                    self.var[s, c] = (1 - blend) * self.var[s, c] + blend * var
+        self.fitted = True
+
+    def update(self, feats: np.ndarray, states: np.ndarray) -> None:
+        self.fit(feats, states, blend=self.momentum)
+
+    def log_probs(self, feats: np.ndarray, temperature: float = 4.0) -> np.ndarray:
+        """(64, 3) log P(state | features), softened by `temperature` (the 7 features are
+        correlated, so raw Gaussian likelihoods are far too confident)."""
+        c = LIGHT.astype(int)
+        mu, var = self.mu[:, c], self.var[:, c]                          # (3, 64, 7)
+        ll = -0.5 * (((feats[None] - mu) ** 2) / var + np.log(var)).sum(-1).T   # (64, 3)
+        ll = ll / temperature
+        ll -= ll.max(1, keepdims=True)
+        return ll - np.log(np.exp(ll).sum(1, keepdims=True))
+
+
+def change_scores(patches: list[np.ndarray], reference: list[np.ndarray]) -> np.ndarray:
+    """Mean absolute Lab difference per square between the current and reference boards."""
+    return np.array([np.abs(p - r).mean() for p, r in zip(patches, reference)], dtype=np.float32)
+
+
+def change_probs(d: np.ndarray, floor: float = 6.0) -> np.ndarray:
+    """Turn raw differences into P(changed) with a robust, per-frame threshold: most squares
+    never change, so the median and MAD describe noise (lighting flicker, compression)."""
+    med = float(np.median(d))
+    mad = float(np.median(np.abs(d - med))) + 1e-3
+    thresh = max(med + 8 * mad, med + floor)
+    width = max(2 * mad, floor / 3)
+    return 1 / (1 + np.exp(-(d - thresh) / width))

@@ -1,0 +1,7 @@
+# Game tracker (chessvision/tracker)
+opencv-python>=4.9
+mediapipe>=0.10.14
+numpy>=1.24
+matplotlib>=3.8
+python-chess>=1.10
+pytest>=8.0
