@@ -78,6 +78,32 @@ folder as real results; if you log a dry run, put **SIMULATED** in the title.
   set and board (brown wooden board and pieces versus ChessReD's black-and-white mat and set), not
   the preprocessing. Defaults left unchanged; the choice is for the humans (see README section 0).
 
+### 2026-12-15: Recolouring our board to look like ChessReD's (dev positions only)
+- **Command:** scratch script, three filters applied after the 1024 px resize, each with and
+  without zoom-out (pad 1.4): *strong gray* (grayscale, autocontrast, contrast ×2, unsharp mask);
+  *brown→black* (pixels with orange/brown hue, saturation ≥ 0.22 and value ≤ 0.8 set near
+  black, the rest grayscale with a strong stretch towards white); *brown→black colour* (same
+  mask, the rest kept in colour with contrast ×1.4 and saturation ×1.8 so cream pieces look like
+  ChessReD's light wood)
+- **Commit:** 99916f1
+- **Data:** the 5 dev positions × 3 angles
+- **Result** (occupied-square accuracy; all squares in brackets; *orig* = no filter):
+
+  | angle, pad | orig | strong gray | brown→black | brown→black colour |
+  |---|---|---|---|---|
+  | overhead, 1.0 | 6.5% (44.4%) | 13.1% (40.9%) | 1.9% (61.9%) | 5.6% (49.1%) |
+  | overhead, 1.4 | **29.9%** (58.8%) | 6.5% (47.8%) | 4.7% (59.4%) | 5.6% (61.9%) |
+  | tilt, 1.0 | **23.4%** (60.0%) | 15.9% (48.1%) | 13.1% (62.8%) | 9.3% (59.4%) |
+  | tilt, 1.4 | **25.2%** (58.4%) | 9.3% (55.6%) | 6.5% (59.1%) | 15.0% (57.8%) |
+  | low, 1.0 | 10.3% (53.8%) | 13.1% (62.5%) | 11.2% (61.3%) | **17.8%** (57.2%) |
+  | low, 1.4 | 15.0% (53.8%) | 6.5% (53.8%) | 15.0% (55.6%) | **17.8%** (59.4%) |
+
+- **Meaning:** turning the brown squares black makes the board look like ChessReD's, but it does
+  not help recognise pieces: occupied-square accuracy falls at overhead and tilt and rises only
+  slightly at low. The higher all-squares numbers come from predicting more empty squares, not
+  from finding pieces. The model's failure is about our pieces and views, not the board's colour.
+  No filter adopted.
+
 ---
 
 ## Agent 2 (engine, data, evaluation)
