@@ -23,6 +23,7 @@ import chess
 import numpy as np
 
 from chessvision.contract import placement_to_classes
+from chessvision.engine.metrics import mcnemar_exact, wilson
 from chessvision.tracker import Settings, track
 from chessvision.tracker.geometry import load_corners
 from chessvision.tracker.video import frames, scale_for
@@ -133,7 +134,9 @@ def main() -> int:
             m = v["by_ply"].get(int(r["ply"]))
             k, n = by_type.get(t, (0, 0))
             by_type[t] = (k + bool(m and m.correct), n + 1)
+        lo, hi = wilson(correct, len(truth))
         summary.append({"variant": name, "plies": len(truth), "oracle_correct": correct,
+                        "oracle_acc_95ci": f"{correct / len(truth):.1%} [{lo:.1%}, {hi:.1%}]",
                         "oracle_missed": len(truth) - len(v["by_ply"]),
                         "free_plies_before_first_error": v["free_plies_before_first_error"],
                         "free_game_exact": v["free_game_exact"],
@@ -145,6 +148,16 @@ def main() -> int:
                         "oracle_correct": sum(r["board_exact"] for r in mrows),
                         "square_acc": f"{sum(r['squares_correct'] for r in mrows) / (64 * n):.1%}" if n else "",
                         "occupied_acc": f"{sum(r['occupied_correct'] for r in mrows) / max(1, sum(r['occupied'] for r in mrows)):.1%}" if n else ""})
+    names = list(variants)
+    tests = []
+    for i, a in enumerate(names):
+        for b_ in names[i + 1:]:
+            ca = [bool((m := variants[a]["by_ply"].get(int(r["ply"]))) and m.correct) for r in rows]
+            cb = [bool((m := variants[b_]["by_ply"].get(int(r["ply"]))) and m.correct) for r in rows]
+            only_a = sum(x and not y for x, y in zip(ca, cb))
+            only_b = sum(y and not x for x, y in zip(ca, cb))
+            tests.append(f"- {a} vs {b_}: right only in {a} {only_a}, only in {b_} {only_b}, "
+                         f"exact McNemar p = {mcnemar_exact(only_a, only_b):.3g}")
     keys = list(dict.fromkeys(k for s in summary for k in s))
     with open(out / "eval_summary.csv", "w", newline="") as f:
         w = csv.DictWriter(f, fieldnames=keys)
@@ -152,6 +165,7 @@ def main() -> int:
         w.writerows(summary)
     md = ["| " + " | ".join(keys) + " |", "|" + "---|" * len(keys)]
     md += ["| " + " | ".join(str(s.get(k, "")) for k in keys) + " |" for s in summary]
+    md += ["", "Paired comparisons on the same plies (oracle mode):", *tests]
     (out / "eval_summary.md").write_text("\n".join(md) + "\n")
     print("\n".join(md))
     return 0

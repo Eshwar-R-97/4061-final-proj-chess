@@ -77,6 +77,7 @@ class TrackResult:
     events: list[Event] = field(default_factory=list)
     final_fen: str = ""
     start_t: float | None = None
+    evidence: list = field(default_factory=list, repr=False)
 
     def pgn(self) -> str:
         g = chess.pgn.Game()
@@ -140,10 +141,12 @@ def motion_score(now: np.ndarray, before: np.ndarray) -> float:
 
 def track(video: str, settings: Settings | None = None, *, truth: list[str] | None = None,
           corners: np.ndarray | None = None, start_fen: str = chess.STARTING_FEN,
-          hand_detector=None, progress: bool = False) -> TrackResult:
+          hand_detector=None, progress: bool = False, keep_evidence: bool = False) -> TrackResult:
     """Track a game. With `truth` (UCI moves), run in *oracle* mode: every accepted move is
     scored against the true next move(s) and the game state is reset to the truth, so one
-    error does not cause all later ones (per-move accuracy)."""
+    error does not cause all later ones (per-move accuracy). With `keep_evidence`, the reference
+    and current warped boards and the per-square evidence of every accepted move are kept in
+    `result.evidence` (for figures)."""
     st = settings or Settings()
     corners = load_corners(video) if corners is None else np.asarray(corners, dtype=np.float32)
     corners = corners * scale_for(video, st.max_side)
@@ -168,7 +171,7 @@ def track(video: str, settings: Settings | None = None, *, truth: list[str] | No
     quiet_needed = max(1, round(st.quiet_sec * st.sample_fps))
     quiet_run, evaluated = 0, False
     recent: list[np.ndarray] = []
-    ref_patches = ref_probs = None
+    ref_patches = ref_probs = ref_warp = None
     t_ply = 0
     waited = 0
     last_squares: set[int] = set()
@@ -195,7 +198,7 @@ def track(video: str, settings: Settings | None = None, *, truth: list[str] | No
 
         if ref_patches is None:                                 # starting position
             model.fit(feats, states_of(board))
-            ref_patches, ref_probs = patches, p13
+            ref_patches, ref_probs, ref_warp = patches, p13, wb
             res.start_t = fr.t
             continue
 
@@ -223,12 +226,17 @@ def track(video: str, settings: Settings | None = None, *, truth: list[str] | No
                 # Nothing happened (absorb slow lighting drift), or the only differences are on
                 # the squares of the move just accepted: that reference frame was taken while a
                 # hand or a settling piece was still there. Refresh the reference.
-                ref_patches, ref_probs = patches, p13
+                ref_patches, ref_probs, ref_warp = patches, p13, wb
                 if changed:
                     model.update(feats, states_of(board))
             continue
 
         before_states = states_of(board)
+        if keep_evidence:
+            res.evidence.append({"ply": len(res.moves) + 1, "t": fr.t, "moves": [m.uci() for m in dec.moves],
+                                 "fen_before": board.fen(), "reference": ref_warp, "current": wb,
+                                 "p_change": p_change.copy(), "p_state": np.exp(log_state),
+                                 "second": [m.uci() for m in dec.second], "margin": float(dec.margin)})
         for k, mv in enumerate(dec.moves):
             rec = MoveRecord(len(res.moves) + 1, mv.uci(), board.san(mv), fr.t, fr.index,
                              round(float(dec.gain), 2), round(float(dec.margin), 2), len(dec.moves))
@@ -249,7 +257,7 @@ def track(video: str, settings: Settings | None = None, *, truth: list[str] | No
         if truth is not None:
             board = truth_board.copy()                          # oracle: continue from the truth
         last_squares = set(np.flatnonzero(states_of(board) != before_states).tolist())
-        ref_patches, ref_probs = patches, p13
+        ref_patches, ref_probs, ref_warp = patches, p13, wb
         model.update(feats, states_of(board))
     res.final_fen = board.fen()
     return res
