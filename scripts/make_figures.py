@@ -70,6 +70,14 @@ def load_photo(path: Path, crop_box) -> np.ndarray | None:
     return np.asarray(im)
 
 
+def first_problem(problems: str, width: int = 34) -> str:
+    """First problem only, shortened, so panel titles don't run into each other."""
+    first = problems.split("; ")[0]
+    more = problems.count("; ")
+    first = first if len(first) <= width else first[:width - 1] + "…"
+    return first + (f" (+{more} more)" if more else "")
+
+
 def fig1(per_photo, positions, rec_dir: Path, out: Path, simulated: bool) -> None:
     def score(r):
         return (int(r["n_wrong_squares"]), not truthy(r["move_agrees"]))
@@ -108,7 +116,7 @@ def fig1(per_photo, positions, rec_dir: Path, out: Path, simulated: bool) -> Non
                                                    placement_to_classes(rec.placement))) if a != b]
         verdict = (f"{r['n_wrong_squares']} wrong square(s); "
                    + (f"move {r['pred_move']} ({'matches' if truthy(r['move_agrees']) else 'differs'})"
-                      if truthy(r["pred_valid"]) else "INVALID: " + r["pred_problems"][:60]))
+                      if truthy(r["pred_valid"]) else "INVALID: " + first_problem(r["pred_problems"])))
         draw_board(row_axes[1], rec.placement, outline=wrong,
                    arrow=r["pred_move"] if truthy(r["pred_valid"]) and r["pred_move"] else None)
         row_axes[1].set_title(f"Predicted (wrong squares outlined)\n{verdict}", fontsize=8.5)
