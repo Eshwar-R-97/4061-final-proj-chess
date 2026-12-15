@@ -49,6 +49,35 @@ folder as real results; if you log a dry run, put **SIMULATED** in the title.
 - **Result:** about 1.1 s per forward pass on an Apple M5 (arm64), torch 2.15.0, CPU only.
 - **Meaning:** all 90 shoot photos take under 2 minutes.
 
+### 2026-12-15: First real run: recognition of all 90 shoot photos
+- **Command:** `python data/capture/convert_heic.py` then `python -m scripts.batch_recognize`
+- **Commit:** f116c43
+- **Data:** 30 positions × 3 angles (overhead, tilt, low) shot on an iPhone (5712×4284 HEIC →
+  JPEG, portrait after EXIF rotation), our own wooden set, centred square crop, wrap mode
+- **Result:** all 90 recognized; 2.76 s CPU per image (Apple M5; includes decoding the 24 MP
+  JPEG), 2 min 23 s in total. The board is inside the centred crop in every photo checked.
+- **Meaning:** the pipeline runs end to end on real photos. Accuracy: see the Agent 2 entry of the
+  same date.
+
+### 2026-12-15: Can preprocessing close the gap to our set? (dev positions only)
+- **Command:** scratch script: for each dev photo, centred crop, optionally padded with the mean
+  colour so the board fills less of the frame (pad 1.0 / 1.4 / 1.8), optionally grayscale +
+  autocontrast (to make brown squares look like ChessReD's black ones); wrap mode
+- **Commit:** f116c43
+- **Data:** the 5 dev positions (P01, P02, P05, P13, P28) × 3 angles; test positions not used
+- **Result** (occupied-square accuracy; all-squares accuracy in brackets):
+
+  | angle | pad 1.0 colour | pad 1.0 gray | pad 1.4 colour | pad 1.4 gray | pad 1.8 colour | pad 1.8 gray |
+  |---|---|---|---|---|---|---|
+  | overhead | 6.5% (44.4%) | 6.5% (35.0%) | 29.9% (58.8%) | 13.1% (49.4%) | 29.0% (49.7%) | 11.2% (57.8%) |
+  | tilt | 23.4% (60.0%) | 29.0% (61.9%) | 25.2% (58.4%) | 15.9% (59.4%) | 21.5% (55.9%) | 14.0% (57.2%) |
+  | low | 10.3% (53.8%) | 17.8% (56.6%) | 15.0% (53.8%) | 24.3% (54.1%) | 15.9% (44.7%) | 28.0% (54.4%) |
+
+- **Meaning:** zooming out helps overhead (the board fills the whole crop, unlike ChessReD photos),
+  but no variant gets occupied squares above ~30%, against ~94% on ChessReD. The gap is the chess
+  set and board (brown wooden board and pieces versus ChessReD's black-and-white mat and set), not
+  the preprocessing. Defaults left unchanged; the choice is for the humans (see README section 0).
+
 ---
 
 ## Agent 2 (engine, data, evaluation)
@@ -162,6 +191,30 @@ folder as real results; if you log a dry run, put **SIMULATED** in the title.
 - **Meaning:** replaces the entry "The 30 test positions" (2026-12-11). With only one rook per
   side, crowded positions are rarer (only 77 of the 738 games have one), so the crowded group
   always has a rook pair traded early; worth one sentence in the report.
+
+### 2026-12-15: First real evaluation: the model does not transfer to our set
+- **Command:** `python -m scripts.evaluate` (test split) and `--split all`, then
+  `python -m scripts.make_figures`
+- **Commit:** f116c43
+- **Data:** the 25 test positions × 3 angles (and all 30 for the `--split all` row)
+- **Result** (test split; 95% Wilson upper bound for 0/25 is 13.3%):
+
+  | angle | boards fully correct | occupied squares right | empty squares right | invalid | move agrees |
+  |---|---|---|---|---|---|
+  | overhead | 0/25 | 6.3% | 53.8% | 25/25 | 0/25 |
+  | tilt | 0/25 | 11.0% | 80.3% | 25/25 | 0/25 |
+  | low | 0/25 | 6.8% | 77.9% | 25/25 | 0/25 |
+
+  All 30 positions: 6.4% / 13.5% / 7.5% occupied squares right (overhead / tilt / low).
+  Checks that rule out a bookkeeping error: predictions agree with the new positions better than
+  with the old list (overhead 41.7% vs 40.2% of all squares, tilt 61.6% vs 56.7%, low 58.1% vs
+  56.0%) and better than with any rotation of the board. Typical failures: pieces invented on empty
+  squares (44 pieces predicted for the 5-piece P30 overhead), and colours swapped (P30 low reads
+  the black king and bishop as white).
+- **Meaning:** on ChessReD the same code gets 94% of squares; on our set it gets almost nothing.
+  The pretrained end-to-end model has learned ChessReD's single set and board, not chess pieces
+  in general. McNemar tests are uninformative (no successes at any angle). This is the main
+  result for the report unless the humans decide to change the setup.
 
 ---
 

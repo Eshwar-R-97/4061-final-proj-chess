@@ -48,8 +48,9 @@ python -m scripts.run_pipeline data/photos/tilt/P07.jpg --turn w --castling KQkq
 | Agent 2: end-to-end script + review aid | **done**, works photo → move on sample images | `scripts/run_pipeline.py` |
 | Agent 1: model, preprocessing, `recognize()` | **done**; wrap mode chosen (94.1% squares on the sample) | `chessvision/vision/` |
 | Agent 1: `recognize`, `batch_recognize`, crop picker, sample check | **done**, waiting for the shoot | `scripts/`, `chessvision/vision/` |
-| Photo shoot (90 photos) | **not started** | `data/photos/` |
-| Real evaluation, figures, report | blocked on the shoot | `results/` |
+| Photo shoot (90 photos) | **done** 2026-12-15; HEICs in `data/capture/raw_heic/` (not in git), JPEGs via `data/capture/convert_heic.py` | `data/photos/` |
+| Real evaluation, figures | **done**: 0/25 boards, 6–11% of occupied squares right; the model does not transfer to our set (results.md) | `results/` |
+| Report | not started | |
 
 All 55 tests pass on `main` (`pytest`); the Stockfish tests skip if Stockfish is not installed, and
 the model tests skip until the checkpoint and sample images are downloaded.
