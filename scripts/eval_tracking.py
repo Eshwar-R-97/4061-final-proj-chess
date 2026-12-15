@@ -1,0 +1,161 @@
+"""Evaluate tracking on a recorded game against the true moves (data/game/moves.csv).
+
+  python -m scripts.eval_tracking data/game/videos/overhead.mov [--with-model] [--tilt]
+        [--out results/tracking/<video>]
+
+Variants, each run twice: *oracle* (after every accepted move the state is reset to the truth,
+so each move is scored on its own) and *free* (the tracker's own state, as a user would see it):
+  ours+hands   square evidence, quiet moments need no motion and no hand (MediaPipe)
+  ours         square evidence, motion only
+  model        the authors' end-to-end model (Masouris & van Gemert 2024) as per-square evidence
+               inside the same tracker  [--with-model; ~3 s per quiet moment]
+and the authors' model alone, frame by frame, on the quiet frames [--with-model].
+
+Writes <out>/eval_moves.csv (one row per true ply and variant), <out>/eval_summary.csv and
+<out>/eval_summary.md, and the per-variant track JSON files.
+"""
+import argparse
+import csv
+import sys
+from pathlib import Path
+
+import chess
+import numpy as np
+
+from chessvision.contract import placement_to_classes
+from chessvision.tracker import Settings, track
+from chessvision.tracker.geometry import load_corners
+from chessvision.tracker.video import frames, scale_for
+
+TRUTH = "data/game/moves.csv"
+
+
+def truth_rows() -> list[dict]:
+    return list(csv.DictReader(open(TRUTH)))
+
+
+def move_type(flags: str) -> str:
+    for t in ("promotion", "en passant", "castle", "capture"):
+        if t in flags:
+            return t
+    return "quiet move"
+
+
+def score_free(moves: list[str], truth: list[str]) -> dict:
+    first = next((i for i, (a, b) in enumerate(zip(moves, truth)) if a != b), None)
+    if first is None and len(moves) < len(truth):
+        first = len(moves)
+    return {"free_plies_before_first_error": len(truth) if first is None else first,
+            "free_game_exact": moves == truth, "free_n_moves": len(moves)}
+
+
+def run_variant(name: str, video: str, st: Settings, truth: list[str], out: Path, hands=None) -> dict:
+    o = track(video, st, truth=truth, hand_detector=hands)
+    f = track(video, st, hand_detector=hands)
+    (out / f"track_{name}_oracle.json").write_text(o.to_json())
+    (out / f"track_{name}_free.json").write_text(f.to_json())
+    by_ply = {}
+    for m in o.moves:
+        by_ply.setdefault(m.ply, m)
+    return {"oracle": o, "free": f, "by_ply": by_ply, **score_free([m.uci for m in f.moves], truth)}
+
+
+def model_alone(video: str, oracle_run, truth: list[str], st: Settings) -> list[dict]:
+    """Run the authors' model on each quiet frame where the tracker accepted a move, and
+    compare its board with the true board at that moment."""
+    from chessvision.tracker.track import ModelEvidence
+    corners = load_corners(video) * scale_for(video, st.max_side)
+    mev = ModelEvidence(corners)
+    want = {m.frame: m.ply for m in oracle_run.moves}
+    rows = []
+    for fr in frames(video, st.sample_fps, st.max_side):
+        if fr.index not in want:
+            continue
+        ply = max(p for f, p in want.items() if f == fr.index)
+        b = chess.Board()
+        for u in truth[:ply]:
+            b.push_uci(u)
+        pred = mev.probs(fr.image).argmax(1)
+        true = np.array(placement_to_classes(b.board_fen()))
+        rows.append({"ply": ply, "squares_correct": int((pred == true).sum()),
+                     "occupied_correct": int(((pred == true) & (true != 12)).sum()),
+                     "occupied": int((true != 12).sum()), "board_exact": bool((pred == true).all())})
+    return rows
+
+
+def main() -> int:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("video")
+    ap.add_argument("--with-model", action="store_true")
+    ap.add_argument("--tilt", action="store_true")
+    ap.add_argument("--plies", type=int, default=0, help="score only the first N plies (partial recording)")
+    ap.add_argument("--out")
+    args = ap.parse_args()
+    out = Path(args.out or f"results/tracking/{Path(args.video).stem}")
+    out.mkdir(parents=True, exist_ok=True)
+    rows = truth_rows()
+    if args.plies:
+        rows = rows[:args.plies]
+    truth = [r["uci"] for r in rows]
+
+    def base() -> Settings:
+        st = Settings()
+        if args.tilt:
+            st.roi_shift, st.roi_inner = 0.15, 0.55
+        return st
+
+    from chessvision.tracker.hands import HandDetector
+    variants = {}
+    st = base()
+    variants["ours+hands"] = run_variant("ours+hands", args.video, st, truth, out, HandDetector())
+    st = base(); st.use_hands = False
+    variants["ours"] = run_variant("ours", args.video, st, truth, out)
+    if args.with_model:
+        st = base(); st.use_hands = True; st.evidence = "model"
+        variants["model"] = run_variant("model", args.video, st, truth, out, HandDetector())
+
+    with open(out / "eval_moves.csv", "w", newline="") as f:
+        w = csv.writer(f)
+        w.writerow(["ply", "san", "type", "variant", "detected_uci", "correct", "t"])
+        for r in rows:
+            ply = int(r["ply"])
+            for name, v in variants.items():
+                m = v["by_ply"].get(ply)
+                w.writerow([ply, r["san"], move_type(r["flags"]), name, m.uci if m else "",
+                            bool(m and m.correct), m.t if m else ""])
+
+    summary = []
+    for name, v in variants.items():
+        correct = sum(1 for m in v["by_ply"].values() if m.correct)
+        by_type = {}
+        for r in rows:
+            t = move_type(r["flags"])
+            m = v["by_ply"].get(int(r["ply"]))
+            k, n = by_type.get(t, (0, 0))
+            by_type[t] = (k + bool(m and m.correct), n + 1)
+        summary.append({"variant": name, "plies": len(truth), "oracle_correct": correct,
+                        "oracle_missed": len(truth) - len(v["by_ply"]),
+                        "free_plies_before_first_error": v["free_plies_before_first_error"],
+                        "free_game_exact": v["free_game_exact"],
+                        **{f"type_{t}": f"{k}/{n}" for t, (k, n) in sorted(by_type.items())}})
+    if args.with_model:
+        mrows = model_alone(args.video, variants["ours+hands"]["oracle"], truth, base())
+        n = len(mrows)
+        summary.append({"variant": "model alone (per frame)", "plies": n,
+                        "oracle_correct": sum(r["board_exact"] for r in mrows),
+                        "square_acc": f"{sum(r['squares_correct'] for r in mrows) / (64 * n):.1%}" if n else "",
+                        "occupied_acc": f"{sum(r['occupied_correct'] for r in mrows) / max(1, sum(r['occupied'] for r in mrows)):.1%}" if n else ""})
+    keys = list(dict.fromkeys(k for s in summary for k in s))
+    with open(out / "eval_summary.csv", "w", newline="") as f:
+        w = csv.DictWriter(f, fieldnames=keys)
+        w.writeheader()
+        w.writerows(summary)
+    md = ["| " + " | ".join(keys) + " |", "|" + "---|" * len(keys)]
+    md += ["| " + " | ".join(str(s.get(k, "")) for k in keys) + " |" for s in summary]
+    (out / "eval_summary.md").write_text("\n".join(md) + "\n")
+    print("\n".join(md))
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
