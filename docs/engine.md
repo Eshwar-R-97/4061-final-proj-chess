@@ -64,10 +64,16 @@ These are places where the README left room for interpretation. The humans shoul
 
 ## The 30 positions
 
-Chosen from 174 finished classical games (Kazakhstan Chess Cup 2026 Finals and the 8th Yerevan
-Open 2026, via Lichess broadcasts; the PGN is cached in `data/capture/source_games.pgn`).
-10 crowded / 10 mid / 10 sparse; 16 with Black to move, 5 with castling rights, 2 with en
-passant; one position per game; seed 4061. The `source` column links each game and move.
+Reselected on 2026-12-15 because our set is missing one White rook, one Black rook and one Black
+pawn (`--missing R r p`). Source: 738 finished classical games from 11 Lichess broadcasts
+(list in `scripts/select_positions.py`; PGN cached in `data/capture/source_games.pgn`). The 14
+earlier positions that still fit the set were kept; 16 new ones fill the quotas. 10 crowded /
+10 mid / 10 sparse; 18 Black to move, 4 with castling rights, 2 with en passant; one position
+per game; seed 4061. IDs follow the shooting order (most pieces first); dev = P01, P02, P05,
+P13, P28 (the `split` column). The `source` column links each game and move.
+
+Crowded positions are now rarer (both sides must have lost a rook while 24+ pieces remain), so
+the crowded group comes from fewer games than the others.
 
 ## Data credits
 

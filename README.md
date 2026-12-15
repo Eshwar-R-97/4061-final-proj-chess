@@ -291,7 +291,7 @@ default empirically (4.5).
    run both modes on every sample image and report per-square accuracy and fully correct boards
    per mode. The right mode should come close to the paper (a little over 15% of boards fully
    correct). Record the result in `docs/vision.md` and make that mode the default.
-3. When the dev photos (P01–P05) exist, confirm the mode on them and decide whether a centred
+3. When the dev photos exist (the 5 `dev` rows of `data/positions.csv`), confirm the mode on them and decide whether a centred
    crop is good enough at each angle. If not, add a helper for choosing crops by hand that
    writes `data/crops.csv` (`angle,position_id,left,top,right,bottom`).
 4. Run `batch_recognize` on all 90 photos.
@@ -342,15 +342,21 @@ run `python -m scripts.fetch_chessred_sample` to get them (about 46 MB, under a 
 - **Constraints:** valid and not checkmate/stalemate under `chessvision.engine.analyze`; playable
   with one physical set (no promoted extra pieces); at least 4 with castling rights, at least 2
   with an en passant square, at least 8 with Black to move.
-- **Split:** `P01`–`P05` are `dev` (one per density group plus 2 random), `P06`–`P30` are `test`.
+- **Split:** 5 `dev` positions (one per density group plus 2 random) and 25 `test`, given by the
+  `split` column. *(Changed 2026-12-15: they used to be P01–P05.)*
+- **Physical set:** our set is missing one White rook, one Black rook and one Black pawn, so no
+  position may need them (`--missing R r p`, the default).
+- **Shooting order:** IDs follow the shoot: P01 has the most pieces, P30 the fewest, so the
+  shoot mostly takes pieces off. Each setup sheet lists what to take off and put back.
 
 The humans review `data/positions.csv` before the shoot.
 
-**As built:** 174 finished classical games from two Lichess broadcasts (Kazakhstan Chess Cup
-2026 Finals, 8th Yerevan Open 2026; CC0), cached in `data/capture/source_games.pgn` so the
-selection is reproducible offline. Candidates start at ply 16; one position per game; seed 4061.
-Result: 10 crowded / 10 mid / 10 sparse, 16 Black to move, 5 with castling rights, 2 with en
-passant. The `source` column is `Event rRound White-Black after N.SAN URL`. **The `ep` field is
+**As built (2026-12-15, reselected for our incomplete set):** 738 finished classical games from
+11 Lichess broadcasts (CC0; list in `scripts/select_positions.py`), cached in
+`data/capture/source_games.pgn` so the selection is reproducible offline. Candidates start at
+ply 16; one position per game; seed 4061. The 14 earlier positions that the set can still show
+were kept (`--keep`), and 16 new ones fill the quotas. Result: 10 crowded / 10 mid / 10 sparse,
+18 Black to move, 4 with castling rights, 2 with en passant; dev = P01, P02, P05, P13, P28. The `source` column is `Event rRound White-Black after N.SAN URL`. **The `ep` field is
 set only when an en passant capture is actually legal**, which is what a user would enter.
 
 ### 5.4 Shoot materials
@@ -502,7 +508,7 @@ provide `recognize()` exactly as in 4.2.
 | Column | Format |
 |---|---|
 | `position_id` | `P01`–`P30` |
-| `split` | `dev` (P01–P05) or `test` (P06–P30) |
+| `split` | `dev` (5 positions) or `test` (25); always use this column, not the ID |
 | `placement` | section 3.3 |
 | `turn`, `castling`, `ep` | `GameState` formats (3.5) |
 | `source` | game and move reference |

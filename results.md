@@ -139,6 +139,30 @@ folder as real results; if you log a dry run, put **SIMULATED** in the title.
 - **Meaning:** on real errors, validity flags a third of the wrong boards, and the review aid
   points at about half of the wrong squares. "Valid" must not be read as "correct" in the report.
 
+### 2026-12-15: The 30 test positions, reselected for our incomplete set
+- **Command:** `python -m scripts.select_positions --refresh --keep <old positions.csv>`
+  (default `--missing R r p`, seed 4061), then `python -m scripts.make_setup_sheets`
+- **Commit:** 0e550d2
+- **Data:** our physical set is missing one White rook, one Black rook and one Black pawn. 16 of
+  the old 30 positions needed one of them. Source widened to 738 finished classical games from
+  11 Lichess broadcasts; 30,122 candidate positions that fit the set.
+- **Result:**
+
+  | property | count | required |
+  |---|---|---|
+  | kept from the old 30 / new | 14 / 16 | n/a |
+  | crowded / mid / sparse | 10 / 10 / 10 | 10 / 10 / 10 |
+  | Black to move | 18 | ≥ 8 |
+  | castling rights | 4 | ≥ 4 |
+  | legal en passant | 2 | ≥ 2 |
+  | dev / test | 5 / 25 (dev = P01, P02, P05, P13, P28) | 5 / 25 |
+  | pieces per position, P01 → P30 | 26 → 5 | n/a |
+  | pieces to put back between consecutive positions | 56 in total, at most 4 at once | n/a |
+
+- **Meaning:** replaces the entry "The 30 test positions" (2026-12-11). With only one rook per
+  side, crowded positions are rarer (only 77 of the 738 games have one), so the crowded group
+  always has a rook pair traded early; worth one sentence in the report.
+
 ---
 
 ## Humans
