@@ -41,6 +41,26 @@ It contains both kinds of "hard" move the tracker must handle: castling for both
   before the mistake, take your hand out, pause, and continue: the tracker should simply see the
   correct move then. Note the time in the video so we can check it.
 
+## If the recording stops part-way (phone, battery, a knocked board)
+
+You do not have to replay from move 1. Note the last move made (the move sheet's ply numbers),
+set that position up, and start a **new video** from there with the same setup. Each part is
+tracked and scored on its own:
+
+```bash
+# part 1 stopped after ply 20 (10...Bb7); part 2 starts with that position on the board
+python -m scripts.track_game    data/game/videos/part1.mov
+python -m scripts.eval_tracking data/game/videos/part1.mov --plies 20
+python -m scripts.track_game    data/game/videos/part2.mov --start-ply 20
+python -m scripts.eval_tracking data/game/videos/part2.mov --start-ply 20
+```
+
+Each video needs its own corner clicks (`calibrate_video`) if the phone moved. The new video must
+start with the board still and no hand in view for a second: the tracker learns what empty, white
+and black squares look like from that first quiet moment. If the position on the board is not the
+one you named, it warns (`WARNING: N squares do not look like the start position`), listing them.
+`--start SEC` / `--end SEC` restrict any command to part of a video, e.g. to skip a false start.
+
 ## Optional extra recordings (for the report's comparisons, if you have time)
 
 | Recording | What it tests |

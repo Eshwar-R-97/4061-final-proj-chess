@@ -42,6 +42,7 @@ moves (PGN) + Stockfish best move after each                    scripts/track_ga
 | Evaluate against `data/game/moves.csv` | `python -m scripts.eval_tracking VIDEO [--with-model] [--plies N]` |
 | Demo video | `python -m scripts.render_tracking VIDEO [--start S --end S]` |
 | Report figures | `python -m scripts.make_tracking_figures VIDEO` (figT1 system, figT2 evidence, figT3 comparison) |
+| Start mid-game / part of a video | add `--start-ply N` (or `--fen FEN` for track_game), `--start SEC`, `--end SEC` |
 | Synthetic video (tests only) | `chessvision.tracker.synth.make_video(path, moves)` |
 
 ## Design decisions (and why)
@@ -85,10 +86,19 @@ moves (PGN) + Stockfish best move after each                    scripts/track_ga
 Synthetic results (drawn board, fake hand; validation of the code, *not* evaluation): normal pace
 74/74 plies, short pauses 74/74, two moves without a pause in 4 places 73/74 (the ambiguous pair).
 
+10. **Starting from any position.** The prototypes are fitted on the first quiet frame using the
+   position the user names (start of the game by default, or `--start-ply`/`--fen`), so a broken
+   recording can be resumed in a new video. Late positions can lack examples of a class on one
+   square colour (e.g. under 2 white pieces on dark squares); that prototype is borrowed from the
+   other square colour (variance doubled) until one is seen. After fitting, squares whose most
+   likely state disagrees with the named position are listed; more than 2 means the wrong
+   position or time was given (tested: naming ply 18 for a ply-20 board flags exactly the 4
+   squares that differ).
+
 ## Known limitations
 
-- Needs to see the game from the start (or be given the position); one undetected error persists
-  in free-running mode until a later move becomes inconsistent.
+- Needs to be told the position at the start of the video (the opening position by default);
+  one undetected error persists in free-running mode until a later move becomes inconsistent.
 - Promotion piece: all promotions look the same to occupancy and colour, so the tracker assumes a
   queen (right for 32.e8=Q in our game; an underpromotion would be read as a queen).
 - Fixed camera: if the phone moves, recalibrate.
