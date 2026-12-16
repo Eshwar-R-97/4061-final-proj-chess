@@ -1,0 +1,7 @@
+angle_a,angle_b,metric,b,c,p_value
+overhead,tilt,all_64_correct,0,0,1.0
+overhead,tilt,move_agrees,0,0,1.0
+overhead,low,all_64_correct,0,0,1.0
+overhead,low,move_agrees,0,0,1.0
+tilt,low,all_64_correct,0,0,1.0
+tilt,low,move_agrees,0,0,1.0

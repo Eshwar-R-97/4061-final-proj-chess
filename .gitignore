@@ -5,7 +5,8 @@ weights/
 *.ckpt
 data/photos/
 data/sample/images/
-results/
+results/cache/
+results/fake/
 .DS_Store
 data/capture/raw_heic/
 data/game/videos/

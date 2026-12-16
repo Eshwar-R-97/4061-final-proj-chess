@@ -1,0 +1,297 @@
+ply,san,type,variant,detected_uci,correct,t
+1,d4,quiet move,ours+hands,d2d4,True,23.06726764281868
+1,d4,quiet move,ours,d2d4,True,23.06726764281868
+1,d4,quiet move,"ours, no filter",d2d4,True,23.06726764281868
+1,d4,quiet move,model,b1c3,False,16.933774512358223
+2,Nf6,quiet move,ours+hands,g8f6,True,23.06726764281868
+2,Nf6,quiet move,ours,g8f6,True,23.06726764281868
+2,Nf6,quiet move,"ours, no filter",g8f6,True,23.06726764281868
+2,Nf6,quiet move,model,d7d6,False,16.933774512358223
+3,c4,quiet move,ours+hands,c2c4,True,28.934087158911296
+3,c4,quiet move,ours,c2c4,True,28.934087158911296
+3,c4,quiet move,"ours, no filter",c2c4,True,28.934087158911296
+3,c4,quiet move,model,b1c3,False,41.46774703420006
+4,e6,quiet move,ours+hands,e7e6,True,28.934087158911296
+4,e6,quiet move,ours,e7e6,True,28.934087158911296
+4,e6,quiet move,"ours, no filter",e7e6,True,28.934087158911296
+4,e6,quiet move,model,d7d6,False,41.46774703420006
+5,Nc3,quiet move,ours+hands,b1c3,True,34.53423306063606
+5,Nc3,quiet move,ours,b1c3,True,34.53423306063606
+5,Nc3,quiet move,"ours, no filter",b1c3,True,34.53423306063606
+5,Nc3,quiet move,model,b1c3,True,49.201281850867595
+6,d5,quiet move,ours+hands,d7d5,True,41.46774703420006
+6,d5,quiet move,ours,d7d5,True,41.46774703420006
+6,d5,quiet move,"ours, no filter",d7d5,True,41.46774703420006
+6,d5,quiet move,model,f8d6,False,49.201281850867595
+7,Nf3,quiet move,ours+hands,g1f3,True,49.201281850867595
+7,Nf3,quiet move,ours,g1f3,True,49.201281850867595
+7,Nf3,quiet move,"ours, no filter",g1f3,True,49.201281850867595
+7,Nf3,quiet move,model,c1e3,False,94.53579629340142
+8,Bb4,quiet move,ours+hands,f8b4,True,61.601604918972434
+8,Bb4,quiet move,ours,f8b4,True,61.601604918972434
+8,Bb4,quiet move,"ours, no filter",f8b4,True,61.601604918972434
+8,Bb4,quiet move,model,d5c4,False,94.53579629340142
+9,e3,quiet move,ours+hands,e2e3,True,73.20190714397374
+9,e3,quiet move,ours,e2e3,True,73.20190714397374
+9,e3,quiet move,"ours, no filter",e2e3,True,73.20190714397374
+9,e3,quiet move,model,f3e5,False,112.80293887759888
+10,O-O,castle,ours+hands,e8g8,True,79.46873708161812
+10,O-O,castle,ours,e8g8,True,79.46873708161812
+10,O-O,castle,"ours, no filter",e8g8,True,79.46873708161812
+10,O-O,castle,model,d8d6,False,118.13641116495579
+11,Bd2,quiet move,ours+hands,c1d2,True,89.46899762041234
+11,Bd2,quiet move,ours,c1d2,True,89.46899762041234
+11,Bd2,quiet move,"ours, no filter",c1d2,True,89.46899762041234
+11,Bd2,quiet move,model,f3e5,False,125.06992513851979
+12,b6,quiet move,ours+hands,b7b6,True,94.53579629340142
+12,b6,quiet move,ours,b7b6,True,94.53579629340142
+12,b6,quiet move,"ours, no filter",b7b6,True,94.53579629340142
+12,b6,quiet move,model,d8d6,False,131.4700918833481
+13,cxd5,capture,ours+hands,c4d5,True,112.80293887759888
+13,cxd5,capture,ours,c4d5,True,112.80293887759888
+13,cxd5,capture,"ours, no filter",c4d5,True,112.80293887759888
+13,cxd5,capture,model,f3e5,False,131.4700918833481
+14,exd5,capture,ours+hands,e6d5,True,118.13641116495579
+14,exd5,capture,ours,e6d5,True,118.13641116495579
+14,exd5,capture,"ours, no filter",e6d5,True,118.13641116495579
+14,exd5,capture,model,d8d6,False,140.00364754311917
+15,Rc1,quiet move,ours+hands,a1c1,True,125.06992513851979
+15,Rc1,quiet move,ours,a1c1,True,125.06992513851979
+15,Rc1,quiet move,"ours, no filter",a1c1,True,125.06992513851979
+15,Rc1,quiet move,model,f3e5,False,146.0038038663957
+16,Be7,quiet move,ours+hands,b4e7,True,131.4700918833481
+16,Be7,quiet move,ours,b4e7,True,131.4700918833481
+16,Be7,quiet move,"ours, no filter",b4e7,True,131.4700918833481
+16,Be7,quiet move,model,d8d6,False,146.0038038663957
+17,Bd3,quiet move,ours+hands,f1d3,True,140.00364754311917
+17,Bd3,quiet move,ours,f1d3,True,140.00364754311917
+17,Bd3,quiet move,"ours, no filter",f1d3,True,140.00364754311917
+17,Bd3,quiet move,model,f3e5,False,156.80408524829346
+18,c5,quiet move,ours+hands,c7c5,True,146.0038038663957
+18,c5,quiet move,ours,c7c5,True,146.0038038663957
+18,c5,quiet move,"ours, no filter",c7c5,True,146.0038038663957
+18,c5,quiet move,model,d8d6,False,162.40423115001823
+19,Ne5,quiet move,ours+hands,f3e5,True,156.80408524829346
+19,Ne5,quiet move,ours,f3e5,True,156.80408524829346
+19,Ne5,quiet move,"ours, no filter",f3e5,True,156.80408524829346
+19,Ne5,quiet move,model,f3e5,True,169.0710715092144
+20,Bb7,quiet move,ours+hands,c8b7,True,162.40423115001823
+20,Bb7,quiet move,ours,c8b7,True,162.40423115001823
+20,Bb7,quiet move,"ours, no filter",c8b7,True,162.40423115001823
+20,Bb7,quiet move,model,d8d6,False,176.13792228996232
+21,O-O,castle,ours+hands,e1g1,True,169.0710715092144
+21,O-O,castle,ours,e1g1,True,169.0710715092144
+21,O-O,castle,"ours, no filter",e1g1,True,169.0710715092144
+21,O-O,castle,model,c1c2,False,182.67142584197452
+22,Nc6,quiet move,ours+hands,b8c6,True,176.13792228996232
+22,Nc6,quiet move,ours,b8c6,True,176.13792228996232
+22,Nc6,quiet move,"ours, no filter",b8c6,True,176.13792228996232
+22,Nc6,quiet move,model,d8d6,False,182.67142584197452
+23,Ne2,quiet move,ours+hands,c3e2,True,182.67142584197452
+23,Ne2,quiet move,ours,c3e2,True,182.67142584197452
+23,Ne2,quiet move,"ours, no filter",c3e2,True,182.67142584197452
+23,Ne2,quiet move,model,e5c4,False,188.40490855088322
+24,Rc8,quiet move,ours+hands,a8c8,True,188.40490855088322
+24,Rc8,quiet move,ours,a8c8,True,188.40490855088322
+24,Rc8,quiet move,"ours, no filter",a8c8,True,188.40490855088322
+24,Rc8,quiet move,model,c6e5,False,188.40490855088322
+25,Ng3,quiet move,ours+hands,e2g3,True,196.2717801747347
+25,Ng3,quiet move,ours,e2g3,True,196.2717801747347
+25,Ng3,quiet move,"ours, no filter",e2g3,True,196.2717801747347
+25,Ng3,quiet move,model,d2c3,False,212.40553384398936
+26,g6,quiet move,ours+hands,g7g6,True,200.80523161898807
+26,g6,quiet move,ours,g7g6,True,200.80523161898807
+26,g6,quiet move,"ours, no filter",g7g6,True,200.80523161898807
+26,g6,quiet move,model,d8d6,False,212.40553384398936
+27,Bc3,quiet move,ours+hands,d2c3,True,206.9387247494485
+27,Bc3,quiet move,ours,d2c3,True,206.9387247494485
+27,Bc3,quiet move,"ours, no filter",d2c3,True,206.9387247494485
+27,Bc3,quiet move,model,f2f4,False,250.40652389140743
+28,Nd7,quiet move,ours+hands,f6d7,True,212.40553384398936
+28,Nd7,quiet move,ours,f6d7,True,212.40553384398936
+28,Nd7,quiet move,"ours, no filter",f6d7,True,212.40553384398936
+28,Nd7,quiet move,model,d8d6,False,250.40652389140743
+29,f4,quiet move,ours+hands,f2f4,True,221.47243673249613
+29,f4,quiet move,ours,f2f4,True,221.47243673249613
+29,f4,quiet move,"ours, no filter",f2f4,True,221.47243673249613
+29,f4,quiet move,model,f2f4,True,280.14063189342227
+30,Ndxe5,capture,ours+hands,d7e5,True,227.47259305577268
+30,Ndxe5,capture,ours,d7e5,True,227.47259305577268
+30,Ndxe5,capture,"ours, no filter",d7e5,True,227.47259305577268
+30,Ndxe5,capture,model,c6d4,False,280.14063189342227
+31,dxe5,capture,ours+hands,d4e5,True,241.87296823163635
+31,dxe5,capture,ours,d4e5,True,241.87296823163635
+31,dxe5,capture,"ours, no filter",d4e5,True,241.87296823163635
+31,dxe5,capture,model,e3e4,False,287.2074826741702
+32,f5,quiet move,ours+hands,f7f5,True,250.40652389140743
+32,f5,quiet move,ours,f7f5,True,250.40652389140743
+32,f5,quiet move,"ours, no filter",f7f5,True,250.40652389140743
+32,f5,quiet move,model,d8d6,False,287.2074826741702
+33,exf6,en passant,ours+hands,e5f6,True,280.14063189342227
+33,exf6,en passant,ours,e5f6,True,280.14063189342227
+33,exf6,en passant,"ours, no filter",e5f6,True,280.14063189342227
+33,exf6,en passant,model,e5e6,False,341.34222639084294
+34,Bxf6,capture,ours+hands,e7f6,True,287.2074826741702
+34,Bxf6,capture,ours,e7f6,True,287.2074826741702
+34,Bxf6,capture,"ours, no filter",e7f6,True,287.2074826741702
+34,Bxf6,capture,model,d8d6,False,341.34222639084294
+35,e4,quiet move,ours+hands,e3e4,True,296.9410695985966
+35,e4,quiet move,ours,e3e4,True,296.9410695985966
+35,e4,quiet move,"ours, no filter",e3e4,True,296.9410695985966
+35,e4,quiet move,model,g3h5,False,391.21019227763014
+36,Nb4,quiet move,ours+hands,c6b4,True,301.74119465721776
+36,Nb4,quiet move,ours,c6b4,True,301.74119465721776
+36,Nb4,quiet move,"ours, no filter",c6b4,True,301.74119465721776
+36,Nb4,quiet move,model,c6e5,False,391.21019227763014
+37,Bxb4,capture,ours+hands,c3b4,True,311.34144477446023
+37,Bxb4,capture,ours,c3b4,True,311.34144477446023
+37,Bxb4,capture,"ours, no filter",c3b4,True,311.34144477446023
+37,Bxb4,capture,model,g3h5,False,435.6113490698765
+38,Bd4+,quiet move,ours+hands,f6d4,True,321.0750316988866
+38,Bd4+,quiet move,ours,f6d4,True,321.0750316988866
+38,Bd4+,quiet move,"ours, no filter",f6d4,True,321.0750316988866
+38,Bd4+,quiet move,model,d5d4,False,435.6113490698765
+39,Kh1,quiet move,ours+hands,g1h1,True,331.60863946641655
+39,Kh1,quiet move,ours,g1h1,True,331.60863946641655
+39,Kh1,quiet move,"ours, no filter",g1h1,True,331.60863946641655
+39,Kh1,quiet move,model,,False,
+40,cxb4,capture,ours+hands,c5b4,True,341.34222639084294
+40,cxb4,capture,ours,c5b4,True,341.34222639084294
+40,cxb4,capture,"ours, no filter",c5b4,True,341.34222639084294
+40,cxb4,capture,model,,False,
+41,Rxc8,capture,ours+hands,c1c8,True,364.0094836121098
+41,Rxc8,capture,ours,c1c8,True,364.0094836121098
+41,Rxc8,capture,"ours, no filter",c1c8,True,364.0094836121098
+41,Rxc8,capture,model,,False,
+42,Bxc8,capture,ours+hands,b7c8,True,374.143080958088
+42,Bxc8,capture,ours,b7c8,True,374.143080958088
+42,Bxc8,capture,"ours, no filter",b7c8,True,374.143080958088
+42,Bxc8,capture,model,,False,
+43,e5,quiet move,ours+hands,e4e5,True,385.61004637590537
+43,e5,quiet move,ours,e4e5,True,385.61004637590537
+43,e5,quiet move,"ours, no filter",e4e5,True,385.61004637590537
+43,e5,quiet move,model,,False,
+44,Bc5,quiet move,ours+hands,d4c5,True,391.21019227763014
+44,Bc5,quiet move,ours,d4c5,True,391.21019227763014
+44,Bc5,quiet move,"ours, no filter",d4c5,True,391.21019227763014
+44,Bc5,quiet move,model,,False,
+45,Qe2,quiet move,ours+hands,d1e2,True,413.0774286557935
+45,Qe2,quiet move,ours,d1e2,True,413.0774286557935
+45,Qe2,quiet move,"ours, no filter",d1e2,True,413.0774286557935
+45,Qe2,quiet move,model,,False,
+46,Kh8,quiet move,ours+hands,g8h8,True,413.0774286557935
+46,Kh8,quiet move,ours,g8h8,True,413.0774286557935
+46,Kh8,quiet move,"ours, no filter",d8g5,False,413.0774286557935
+46,Kh8,quiet move,model,,False,
+47,f5,quiet move,ours+hands,f4f5,True,427.21113021728934
+47,f5,quiet move,ours,f4f5,True,427.21113021728934
+47,f5,quiet move,"ours, no filter",f4f5,True,427.21113021728934
+47,f5,quiet move,model,,False,
+48,Qg5,quiet move,ours+hands,d8g5,True,427.21113021728934
+48,Qg5,quiet move,ours,d8g5,True,427.21113021728934
+48,Qg5,quiet move,"ours, no filter",d8g5,True,427.21113021728934
+48,Qg5,quiet move,model,,False,
+49,e6,quiet move,ours+hands,e5e6,True,430.81122401125526
+49,e6,quiet move,ours,e5e6,True,430.81122401125526
+49,e6,quiet move,"ours, no filter",e5e6,True,430.81122401125526
+49,e6,quiet move,model,,False,
+50,Bd6,quiet move,ours+hands,c5d6,True,435.6113490698765
+50,Bd6,quiet move,ours,c5d6,True,435.6113490698765
+50,Bd6,quiet move,"ours, no filter",c5d6,True,435.6113490698765
+50,Bd6,quiet move,model,,False,
+51,Re1,quiet move,ours+hands,f1e1,True,444.8115887655672
+51,Re1,quiet move,ours,f1e1,True,444.8115887655672
+51,Re1,quiet move,"ours, no filter",f1e1,True,444.8115887655672
+51,Re1,quiet move,model,,False,
+52,Qh4,quiet move,ours+hands,g5h4,True,449.6117138241884
+52,Qh4,quiet move,ours,g5h4,True,449.6117138241884
+52,Qh4,quiet move,"ours, no filter",g5h4,True,449.6117138241884
+52,Qh4,quiet move,model,,False,
+53,Kg1,quiet move,ours+hands,h1g1,True,455.3451965330971
+53,Kg1,quiet move,ours,h1g1,True,455.3451965330971
+53,Kg1,quiet move,"ours, no filter",h1g1,True,455.3451965330971
+53,Kg1,quiet move,model,,False,
+54,gxf5,capture,ours+hands,g6f5,True,460.14532159171836
+54,gxf5,capture,ours,g6f5,True,460.14532159171836
+54,gxf5,capture,"ours, no filter",g6f5,True,460.14532159171836
+54,gxf5,capture,model,,False,
+55,Bxf5,capture,ours+hands,d3f5,True,474.14568634603023
+55,Bxf5,capture,ours,d3f5,True,474.14568634603023
+55,Bxf5,capture,"ours, no filter",d3f5,True,474.14568634603023
+55,Bxf5,capture,model,,False,
+56,Bxg3,capture,ours+hands,d6g3,True,481.479210741146
+56,Bxg3,capture,ours,d6g3,True,481.479210741146
+56,Bxg3,capture,"ours, no filter",d6g3,True,481.479210741146
+56,Bxg3,capture,model,,False,
+57,hxg3,capture,ours+hands,h2g3,True,488.9460719434457
+57,hxg3,capture,ours,h2g3,True,488.9460719434457
+57,hxg3,capture,"ours, no filter",h2g3,True,488.9460719434457
+57,hxg3,capture,model,,False,
+58,Qd4+,quiet move,ours+hands,h4d4,True,508.27990898511456
+58,Qd4+,quiet move,ours,h4d4,True,508.27990898511456
+58,Qd4+,quiet move,"ours, no filter",h4d4,True,508.27990898511456
+58,Qd4+,quiet move,model,,False,
+59,Kh2,quiet move,ours+hands,g1h2,True,508.27990898511456
+59,Kh2,quiet move,ours,g1h2,True,508.27990898511456
+59,Kh2,quiet move,"ours, no filter",g1h2,True,508.27990898511456
+59,Kh2,quiet move,model,,False,
+60,Rxf5,capture,ours+hands,f8f5,True,517.0801382592534
+60,Rxf5,capture,ours,f8f5,True,517.0801382592534
+60,Rxf5,capture,"ours, no filter",f8f5,True,517.0801382592534
+60,Rxf5,capture,model,,False,
+61,e7,quiet move,ours+hands,e6e7,True,517.0801382592534
+61,e7,quiet move,ours,e6e7,True,517.0801382592534
+61,e7,quiet move,"ours, no filter",e6e7,True,517.0801382592534
+61,e7,quiet move,model,,False,
+62,Bd7,quiet move,ours+hands,c8d7,True,521.346916089139
+62,Bd7,quiet move,ours,c8d7,True,521.346916089139
+62,Bd7,quiet move,"ours, no filter",c8d7,True,521.346916089139
+62,Bd7,quiet move,model,,False,
+63,e8=Q+,promotion,ours+hands,e7e8q,True,546.8142462612683
+63,e8=Q+,promotion,ours,e7e8q,True,540.6807531308078
+63,e8=Q+,promotion,"ours, no filter",e7e8q,True,546.8142462612683
+63,e8=Q+,promotion,model,,False,
+64,Bxe8,capture,ours+hands,d7e8,True,546.8142462612683
+64,Bxe8,capture,ours,d7e8,True,546.8142462612683
+64,Bxe8,capture,"ours, no filter",d7e8,True,546.8142462612683
+64,Bxe8,capture,model,,False,
+65,Qxe8+,capture,ours+hands,e2e8,True,556.1478227641429
+65,Qxe8+,capture,ours,e2e8,True,556.1478227641429
+65,Qxe8+,capture,"ours, no filter",e2e8,True,556.1478227641429
+65,Qxe8+,capture,model,,False,
+66,Kg7,quiet move,ours+hands,h8g7,True,574.0149549267886
+66,Kg7,quiet move,ours,h8g7,True,574.0149549267886
+66,Kg7,quiet move,"ours, no filter",h8g7,True,574.0149549267886
+66,Kg7,quiet move,model,,False,
+67,Re7+,quiet move,ours+hands,e1e7,True,574.0149549267886
+67,Re7+,quiet move,ours,e1e7,True,574.0149549267886
+67,Re7+,quiet move,"ours, no filter",e1e7,True,574.0149549267886
+67,Re7+,quiet move,model,,False,
+68,Kh6,quiet move,ours+hands,g7h6,True,583.4818682368472
+68,Kh6,quiet move,ours,g7h6,True,583.4818682368472
+68,Kh6,quiet move,"ours, no filter",g7h6,True,583.4818682368472
+68,Kh6,quiet move,model,,False,
+69,Re6+,quiet move,ours+hands,e7e6,True,583.4818682368472
+69,Re6+,quiet move,ours,e7e6,True,583.4818682368472
+69,Re6+,quiet move,"ours, no filter",e7e6,True,583.4818682368472
+69,Re6+,quiet move,model,,False,
+70,Kg7,quiet move,ours+hands,h6g7,True,589.8820349816755
+70,Kg7,quiet move,ours,h6g7,True,589.8820349816755
+70,Kg7,quiet move,"ours, no filter",h6g7,True,589.8820349816755
+70,Kg7,quiet move,model,,False,
+71,Re7+,quiet move,ours+hands,e6h6,False,624.2829312351275
+71,Re7+,quiet move,ours,e6h6,False,624.2829312351275
+71,Re7+,quiet move,"ours, no filter",e6h6,False,624.2829312351275
+71,Re7+,quiet move,model,,False,
+72,Kh6,quiet move,ours+hands,g7h6,True,624.2829312351275
+72,Kh6,quiet move,ours,g7h6,True,624.2829312351275
+72,Kh6,quiet move,"ours, no filter",g7h6,True,624.2829312351275
+72,Kh6,quiet move,model,,False,
+73,Re6+,quiet move,ours+hands,e7e6,True,631.3497820158755
+73,Re6+,quiet move,ours,e7e6,True,631.3497820158755
+73,Re6+,quiet move,"ours, no filter",e7e6,True,631.3497820158755
+73,Re6+,quiet move,model,,False,
+74,Kg7,quiet move,ours+hands,h6g7,True,631.3497820158755
+74,Kg7,quiet move,ours,h6g7,True,631.3497820158755
+74,Kg7,quiet move,"ours, no filter",h6g7,True,631.3497820158755
+74,Kg7,quiet move,model,,False,

@@ -1,0 +1,76 @@
+angle,position_id,n_wrong_squares,occupied_correct,occupied_total,empty_correct,empty_total,all_64_correct,pred_valid,pred_problems,pred_move,ref_move,move_agrees
+overhead,P03,42,1,26,21,38,False,False,too many kings; more than 16 black pieces; castling rights inconsistent with king/rook placement; impossible material for White: 3 pawns plus 6 promoted piece(s); impossible pawn structure for White: needs at least 0 pawn captures but only -2 Black pieces are missing; impossible material for Black: 2 pawns plus 8 promoted piece(s),,g4f6,False
+tilt,P03,34,3,26,27,38,False,False,no white king; no black king; castling rights inconsistent with king/rook placement,,g4f6,False
+low,P03,29,5,26,30,38,False,False,no white king; no black king; castling rights inconsistent with king/rook placement,,g4f6,False
+overhead,P04,42,0,26,22,38,False,False,too many kings; more than 16 black pieces; impossible material for White: 3 pawns plus 6 promoted piece(s); impossible pawn structure for White: needs at least 0 pawn captures but only -3 Black pieces are missing; impossible material for Black: 2 pawns plus 9 promoted piece(s),,d2f1,False
+tilt,P04,35,3,26,26,38,False,False,no white king; no black king,,d2f1,False
+low,P04,37,1,26,26,38,False,False,no black king,,d2f1,False
+overhead,P06,41,1,24,22,40,False,False,too many kings; more than 16 black pieces; side not to move is in check; impossible pawn structure for White: needs at least 0 pawn captures but only -5 Black pieces are missing; impossible material for Black: 4 pawns plus 10 promoted piece(s),,a3b4,False
+tilt,P06,31,3,24,30,40,False,False,no black king,,a3b4,False
+low,P06,33,3,24,28,40,False,False,no white king; no black king,,a3b4,False
+overhead,P07,35,2,24,27,40,False,False,no white king,,c1c8,False
+tilt,P07,37,2,24,25,40,False,False,no white king; no black king,,c1c8,False
+low,P07,38,1,24,25,40,False,False,no black king,,c1c8,False
+overhead,P08,35,5,24,24,40,False,False,too many kings; more than 16 black pieces; side not to move is in check; impossible pawn structure for White: needs at least 0 pawn captures but only -4 Black pieces are missing; impossible material for Black: 7 pawns plus 5 promoted piece(s),,f7f5,False
+tilt,P08,34,8,24,22,40,False,False,no black king; more than 8 black pawns; impossible material for Black: 9 pawns plus 1 promoted piece(s); impossible pawn structure for Black: pawns cannot have reached these files,,f7f5,False
+low,P08,38,0,24,26,40,False,False,no black king; side not to move is in check,,f7f5,False
+overhead,P09,36,3,24,25,40,False,False,no white king; no black king; impossible material for Black: 5 pawns plus 6 promoted piece(s),,d5b4,False
+tilt,P09,32,2,24,30,40,False,False,no white king; no black king; impossible material for Black: 8 pawns plus 2 promoted piece(s),,d5b4,False
+low,P09,36,1,24,27,40,False,False,no white king; no black king,,d5b4,False
+overhead,P10,38,1,24,25,40,False,False,too many kings; side not to move is in check; impossible material for Black: 3 pawns plus 6 promoted piece(s),,b5c4,False
+tilt,P10,33,3,24,28,40,False,False,no black king; side not to move is in check; impossible material for Black: 6 pawns plus 5 promoted piece(s),,b5c4,False
+low,P10,33,2,24,29,40,False,False,no white king; no black king,,b5c4,False
+overhead,P11,34,1,23,29,41,False,False,castling rights inconsistent with king/rook placement; side not to move is in check; impossible material for Black: 4 pawns plus 6 promoted piece(s),,h8a8,False
+tilt,P11,32,0,23,32,41,False,False,no white king; no black king; castling rights inconsistent with king/rook placement,,h8a8,False
+low,P11,31,1,23,32,41,False,False,no white king; no black king; castling rights inconsistent with king/rook placement; impossible material for Black: 7 pawns plus 3 promoted piece(s),,h8a8,False
+overhead,P12,38,1,22,25,42,False,False,no white king; side not to move is in check; impossible material for Black: 4 pawns plus 5 promoted piece(s),,e1e2,False
+tilt,P12,25,7,22,32,42,False,False,no white king; no black king; impossible pawn structure for White: needs at least 1 pawn captures but only 0 Black pieces are missing; impossible material for Black: 8 pawns plus 3 promoted piece(s),,e1e2,False
+low,P12,29,3,22,32,42,False,False,no white king; no black king; impossible material for Black: 7 pawns plus 4 promoted piece(s),,e1e2,False
+overhead,P14,41,2,20,21,44,False,False,more than 16 black pieces; castling rights inconsistent with king/rook placement; side not to move is in check; impossible pawn structure for White: needs at least 2 pawn captures but only -2 Black pieces are missing; impossible material for Black: 3 pawns plus 8 promoted piece(s),,f8e7,False
+tilt,P14,31,1,20,32,44,False,False,no black king; castling rights inconsistent with king/rook placement,,f8e7,False
+low,P14,30,0,20,34,44,False,False,no white king; no black king; castling rights inconsistent with king/rook placement,,f8e7,False
+overhead,P15,46,0,19,18,45,False,False,too many kings; more than 16 black pieces; en passant square inconsistent with the board; impossible material for White: 4 pawns plus 5 promoted piece(s); impossible pawn structure for White: needs at least 2 pawn captures but only -5 Black pieces are missing; impossible material for Black: 3 pawns plus 10 promoted piece(s),,f4f3,False
+tilt,P15,25,0,19,39,45,False,False,no white king; no black king; en passant square inconsistent with the board,,f4f3,False
+low,P15,31,0,19,33,45,False,False,too many kings; en passant square inconsistent with the board,,f4f3,False
+overhead,P16,38,1,18,25,46,False,False,too many kings; more than 16 black pieces; side not to move is in check; impossible pawn structure for White: needs at least 2 pawn captures but only -1 Black pieces are missing; impossible material for Black: 3 pawns plus 6 promoted piece(s),,d7e7,False
+tilt,P16,22,0,18,42,46,False,False,no white king; no black king,,d7e7,False
+low,P16,23,4,18,37,46,False,False,no black king; side not to move is in check,,d7e7,False
+overhead,P17,29,0,17,35,47,False,False,too many kings; en passant square inconsistent with the board; side not to move is in check,,g4f3,False
+tilt,P17,23,2,17,39,47,False,False,no black king; en passant square inconsistent with the board,,g4f3,False
+low,P17,26,0,17,38,47,False,False,en passant square inconsistent with the board; side not to move is in check,,g4f3,False
+overhead,P18,31,1,16,32,48,False,False,no white king; side not to move is in check,,f7f4,False
+tilt,P18,21,3,16,40,48,False,False,no white king; no black king,,f7f4,False
+low,P18,23,3,16,38,48,False,False,no white king; no black king,,f7f4,False
+overhead,P19,35,1,16,28,48,False,False,too many kings; side not to move is in check,,f4h4,False
+tilt,P19,27,0,16,37,48,False,False,no white king; no black king,,f4h4,False
+low,P19,26,1,16,37,48,False,False,no white king; no black king,,f4h4,False
+overhead,P20,32,2,15,30,49,False,False,too many kings; more than 16 black pieces; impossible pawn structure for White: needs at least 2 pawn captures but only -1 Black pieces are missing; impossible material for Black: 3 pawns plus 6 promoted piece(s),,d6d7,False
+tilt,P20,18,2,15,44,49,False,False,no white king,,d6d7,False
+low,P20,22,1,15,41,49,False,False,no white king; no black king,,d6d7,False
+overhead,P21,31,1,13,32,51,False,False,too many kings; side not to move is in check; impossible material for Black: 3 pawns plus 7 promoted piece(s),,e5d4,False
+tilt,P21,16,2,13,46,51,False,False,no black king,,e5d4,False
+low,P21,21,1,13,42,51,False,False,no white king,,e5d4,False
+overhead,P22,40,0,12,24,52,False,False,too many kings; more than 16 black pieces; side not to move is in check; impossible pawn structure for White: needs at least 2 pawn captures but only -2 Black pieces are missing; impossible material for Black: 3 pawns plus 7 promoted piece(s),,e5f3,False
+tilt,P22,18,0,12,46,52,False,False,no white king,,e5f3,False
+low,P22,16,0,12,48,52,False,False,no white king; no black king,,e5f3,False
+overhead,P23,49,0,11,15,53,False,False,too many kings; more than 16 white pieces; more than 16 black pieces; impossible material for White: 4 pawns plus 7 promoted piece(s); impossible pawn structure for White: needs at least 2 pawn captures but only -7 Black pieces are missing; impossible material for Black: 4 pawns plus 10 promoted piece(s); impossible pawn structure for Black: needs at least 0 pawn captures but only -5 White pieces are missing,,g3f4,False
+tilt,P23,19,0,11,45,53,False,False,no white king,,g3f4,False
+low,P23,16,0,11,48,53,False,False,no white king; no black king,,g3f4,False
+overhead,P24,37,0,11,27,53,False,False,too many kings; impossible material for Black: 5 pawns plus 4 promoted piece(s),,f8c8,False
+tilt,P24,25,0,11,39,53,False,False,no white king,,f8c8,False
+low,P24,23,0,11,41,53,False,False,no white king; no black king,,f8c8,False
+overhead,P25,31,1,11,32,53,False,False,no white king; impossible material for Black: 3 pawns plus 6 promoted piece(s),,f7f6,False
+tilt,P25,22,2,11,40,53,False,False,too many kings; side not to move is in check,,f7f6,False
+low,P25,17,0,11,47,53,False,False,no black king,,f7f6,False
+overhead,P26,39,0,10,25,54,False,False,more than 16 white pieces; more than 16 black pieces; impossible material for White: 4 pawns plus 7 promoted piece(s); impossible pawn structure for White: needs at least 2 pawn captures but only -1 Black pieces are missing; impossible material for Black: 4 pawns plus 7 promoted piece(s); impossible pawn structure for Black: needs at least 1 pawn captures but only -3 White pieces are missing,,c6c4,False
+tilt,P26,13,1,10,50,54,False,False,no black king,,c6c4,False
+low,P26,25,1,10,38,54,False,False,no white king; no black king,,c6c4,False
+overhead,P27,34,1,9,29,55,False,False,too many kings; more than 16 black pieces; side not to move is in check; impossible pawn structure for White: needs at least 0 pawn captures but only -3 Black pieces are missing; impossible material for Black: 3 pawns plus 8 promoted piece(s),,e8d8,False
+tilt,P27,13,3,9,48,55,False,False,no white king; no black king,,e8d8,False
+low,P27,35,0,9,29,55,False,False,too many kings; more than 16 black pieces; side not to move is in check; impossible pawn structure for White: needs at least 0 pawn captures but only -2 Black pieces are missing; impossible material for Black: 4 pawns plus 6 promoted piece(s),,e8d8,False
+overhead,P29,40,1,6,23,58,False,False,too many kings; more than 16 white pieces; more than 16 black pieces; impossible pawn structure for White: needs at least 2 pawn captures but only -6 Black pieces are missing; impossible material for Black: 5 pawns plus 9 promoted piece(s); impossible pawn structure for Black: needs at least 2 pawn captures but only -1 White pieces are missing,,g4g8,False
+tilt,P29,8,0,6,56,58,False,False,no white king; no black king,,g4g8,False
+low,P29,12,0,6,52,58,False,False,no black king,,g4g8,False
+overhead,P30,47,1,5,16,59,False,False,too many kings; more than 16 white pieces; more than 16 black pieces; side not to move is in check; impossible material for White: 4 pawns plus 8 promoted piece(s); impossible pawn structure for White: needs at least 2 pawn captures but only -6 Black pieces are missing; impossible material for Black: 5 pawns plus 8 promoted piece(s); impossible pawn structure for Black: needs at least 2 pawn captures but only -6 White pieces are missing,,d7d6,False
+tilt,P30,16,0,5,48,59,False,False,no white king,,d7d6,False
+low,P30,6,1,5,57,59,False,False,no black king,,d7d6,False
