@@ -19,6 +19,9 @@
 > | All results so far | `results.md` |
 >
 > ```bash
+> python data/capture/convert_mov.py                                 # .mov -> .mp4 in data/capture/videos
+> python -m scripts.viewer --calibrate                              # review every video next to the tracked board
+> python -m scripts.check_game data/capture/videos/take1.mp4        # where does a take leave the script?
 > python -m scripts.calibrate_video data/game/videos/overhead.mov   # click a1, h1, h8, a8 once
 > python -m scripts.track_game data/game/videos/overhead.mov        # moves + Stockfish advice
 > python -m scripts.eval_tracking data/game/videos/overhead.mov --with-model
