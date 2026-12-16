@@ -21,15 +21,20 @@ def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("video")
     ap.add_argument("--frame", type=int, default=0, help="frame to click on (default: first)")
+    ap.add_argument("--corners", help='skip clicking: "x,y x,y x,y x,y" in frame pixels, a1 h1 h8 a8')
+    ap.add_argument("--check", help="save the warped check image to this file instead of showing it")
     args = ap.parse_args()
     print(video_info(args.video))
     img = cv2.cvtColor(read_frame(args.video, args.frame), cv2.COLOR_BGR2RGB)
 
-    fig, ax = plt.subplots(figsize=(11, 8))
-    ax.imshow(img)
-    ax.set_title("Click the outer corners of squares: " + " → ".join(CORNER_ORDER))
-    pts = plt.ginput(4, timeout=0)
-    plt.close(fig)
+    if args.corners:
+        pts = [tuple(map(float, p.split(","))) for p in args.corners.split()]
+    else:
+        fig, ax = plt.subplots(figsize=(11, 8))
+        ax.imshow(img)
+        ax.set_title("Click the outer corners of squares: " + " → ".join(CORNER_ORDER))
+        pts = plt.ginput(4, timeout=0)
+        plt.close(fig)
     if len(pts) != 4:
         print("need 4 clicks", file=sys.stderr)
         return 1
@@ -44,7 +49,11 @@ def main() -> int:
     ax.set_title("Check: a8 top-left, h1 bottom-right, grid on the squares. Close to save.")
     ax.set_xticks([32 + 64 * i for i in range(8)], list("abcdefgh"))
     ax.set_yticks([32 + 64 * i for i in range(8)], [str(8 - i) for i in range(8)])
-    plt.show()
+    if args.check:
+        fig.savefig(args.check, dpi=100)
+        plt.close(fig)
+    else:
+        plt.show()
     print(f"saved {save_corners(args.video, corners, args.frame)}")
     return 0
 

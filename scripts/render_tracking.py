@@ -28,13 +28,15 @@ from chessvision.tracker.video import frames, scale_for
 H = 720
 
 
-def fmt_score(score: dict | None) -> str:
-    """{'cp': 34} -> '+0.34' (pawns, from the side to move); {'mate': 3} -> 'mate in 3'."""
+def fmt_score(score: dict | None, white_to_move: bool) -> str:
+    """Engine score from White's point of view, as chess sites show it: {'cp': 34} with Black to
+    move -> '-0.34'; mates as '#3' (White mates) or '#-3' (Black mates)."""
     if not score:
         return ""
+    sign = 1 if white_to_move else -1
     if "mate" in score:
-        return f"mate in {abs(score['mate'])}" + ("" if score["mate"] > 0 else " (against)")
-    return f"{score['cp'] / 100:+.2f}"
+        return f"#{sign * score['mate']}"
+    return f"{sign * score['cp'] / 100:+.2f}"
 
 
 def board_panel(board: chess.Board, last: str | None, label: str, depth: int, cache: dict) -> np.ndarray:
@@ -52,7 +54,7 @@ def board_panel(board: chess.Board, last: str | None, label: str, depth: int, ca
     draw_board(ax, board.board_fen(), arrow=a.best_move_uci if a.valid else None, tint=tint or None)
     fig.text(0.5, 0.95, label, ha="center", fontsize=15, weight="bold")
     side = "White" if board.turn else "Black"
-    advice = f"{side} to move · Stockfish: {a.best_move_san} ({fmt_score(a.score)})" if a.valid else "game over"
+    advice = f"{side} to move · Stockfish: {a.best_move_san} ({fmt_score(a.score, board.turn)})" if a.valid else "game over"
     fig.text(0.5, 0.05, advice, ha="center", fontsize=12)
     fig.canvas.draw()
     img = np.asarray(fig.canvas.buffer_rgba())[..., :3]
@@ -96,8 +98,13 @@ def main() -> int:
         left = cv2.resize(left, (round(left.shape[1] * H / left.shape[0]), H))
         frame = np.hstack([left, right])
         cv2.putText(frame, f"{fr.t:6.1f}s", (12, 32), cv2.FONT_HERSHEY_SIMPLEX, 0.9, (255, 255, 255), 2)
+        frame = frame[:frame.shape[0] // 2 * 2, :frame.shape[1] // 2 * 2]      # H.264 needs even sizes
         if writer is None:
-            writer = cv2.VideoWriter(out, cv2.VideoWriter_fourcc(*"mp4v"), args.fps, (frame.shape[1], frame.shape[0]))
+            for codec in ("avc1", "mp4v"):            # H.264 plays everywhere; mp4v as a fallback
+                writer = cv2.VideoWriter(out, cv2.VideoWriter_fourcc(*codec), args.fps,
+                                         (frame.shape[1], frame.shape[0]))
+                if writer.isOpened():
+                    break
         writer.write(frame)
     if writer:
         writer.release()

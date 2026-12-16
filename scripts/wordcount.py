@@ -18,5 +18,8 @@ def count(text: str) -> tuple[int, int]:
 
 
 if __name__ == "__main__":
+    if len(sys.argv) != 2 or sys.argv[1].startswith("-"):
+        print(__doc__)
+        sys.exit(0 if len(sys.argv) == 2 else 1)
     words, ph = count(open(sys.argv[1]).read())
     print(f"{words} words (limit 3000, references excluded); {ph} placeholders left")

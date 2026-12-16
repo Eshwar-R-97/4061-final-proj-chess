@@ -23,13 +23,15 @@ from chessvision.tracker import Settings, track
 from chessvision.tracker.testgame import add_start_args, describe, start_from_args
 
 
-def fmt_score(score: dict | None) -> str:
-    """{'cp': 34} -> '+0.34' (pawns, from the side to move); {'mate': 3} -> 'mate in 3'."""
+def fmt_score(score: dict | None, white_to_move: bool) -> str:
+    """Engine score from White's point of view, as chess sites show it: {'cp': 34} with Black to
+    move -> '-0.34'; mates as '#3' (White mates) or '#-3' (Black mates)."""
     if not score:
         return ""
+    sign = 1 if white_to_move else -1
     if "mate" in score:
-        return f"mate in {abs(score['mate'])}" + ("" if score["mate"] > 0 else " (against)")
-    return f"{score['cp'] / 100:+.2f}"
+        return f"#{sign * score['mate']}"
+    return f"{sign * score['cp'] / 100:+.2f}"
 
 
 def state_of(board: chess.Board) -> GameState:
@@ -72,7 +74,7 @@ def main() -> int:
         for m in res.moves:
             board.push_uci(m.uci)
             a = analyze(board.board_fen(), state_of(board), depth=args.depth)
-            best = f"best {a.best_move_san} ({fmt_score(a.score)})" if a.valid else "; ".join(a.problems)
+            best = f"best {a.best_move_san} ({fmt_score(a.score, board.turn)})" if a.valid else "; ".join(a.problems)
             num = f"{(m.ply + 1) // 2}{'.' if m.ply % 2 else '...'}"
             print(f"  {num:>5} {m.san:8s} → {best}")
     print(f"\n{len(res.moves)} moves; wrote {out}/track.json and game.pgn")

@@ -37,7 +37,7 @@ moves (PGN) + Stockfish best move after each                    scripts/track_ga
 
 | Step | Command |
 |---|---|
-| Calibrate (once per video) | `python -m scripts.calibrate_video VIDEO` |
+| Calibrate (once per video) | `python -m scripts.calibrate_video VIDEO [--frame N]` (click a1, h1, h8, a8; `--corners "x,y x,y x,y x,y"` to type them instead, `--check FILE` to save the check image) |
 | Track + Stockfish advice | `python -m scripts.track_game VIDEO [--no-hands] [--tilt] [--evidence model]` |
 | Evaluate against `data/game/moves.csv` | `python -m scripts.eval_tracking VIDEO [--with-model] [--plies N]` |
 | Demo video | `python -m scripts.render_tracking VIDEO [--start S --end S]` |
