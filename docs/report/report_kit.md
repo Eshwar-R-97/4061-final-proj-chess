@@ -17,6 +17,22 @@ Count words with `python -m scripts.wordcount docs/report/draft.md`.
 | Were exposure/focus locked on the phone? (playbook said HDR off, Auto FPS off) | The draft claims "exposure and focus locked" | Section 4.2 |
 | Demo clip link (optional) | `python -m scripts.render_tracking data/capture/videos/successful.mp4` → upload, link | Section 4.4 |
 
+
+**Optional extra recordings that would strengthen the comparison with the paper** (each 10–15 min):
+| Recording | What it answers | Why it matters for the comparison |
+|---|---|---|
+| A partial game (~20 plies) with the phone **tilted** (~35°, like the tilt photos) | Does the tracker still work at an oblique angle? (`eval_tracking --tilt`) | The paper's model handles any angle; ours is only tested overhead. This is the most obvious reviewer question. |
+| A **second full game** (any game; the playbook game again is fine) | Tighter confidence interval (70/70 → lower bound 94.8%; 140/140 → ~97.3%) | One game is our weakest point statistically |
+| A take with a **lighting change** (lamp on/off mid-game) | Robustness of the online update | Their dataset has varied light; we claim drift handling without evidence |
+
+**Other deliverables still to do**
+| Deliverable | Status | Next step |
+|---|---|---|
+| Report (2,000–3,000 words) | draft 1,937 words with placeholders; everything to fill it is in this file | fill sections 4.2–4.6 from the tables below, then `python -m scripts.wordcount docs/report/draft.md` |
+| Poster (individual) | not started | layout below (section 7) |
+| Demo clip | not made | `python -m scripts.render_tracking data/capture/videos/successful.mp4`, upload, link |
+| Code zip + README | waiting (you asked not to zip yet) | at the end, after the last code change |
+
 ---
 
 ## 1. Headline results (say these in the abstract/intro and on the poster)
@@ -91,6 +107,68 @@ deviation correctly.
 
 ---
 
+### Table 4. Comparison with the paper, in the paper's own metrics (its Table 3)
+| Method, data | boards | mean incorrect squares / board | boards with no mistakes | boards with ≤ 1 mistake | per-square error |
+|---|---|---|---|---|---|
+| *Paper:* ResNeXt [1] on ChessReD (its own chess set) | 2,129 | 3.40 | 15.26% | 25.92% | 5.31% |
+| *Paper:* Chesscog (previous method) on ChessReD | 2,129 | 42.87 | 2.30% | 7.79% | 73.64% |
+| ResNeXt [1], our rerun on 20 ChessReD test images | 20 | 3.80 | 10.0% | 20.0% | 5.94% |
+| ResNeXt [1] on our photos (25 positions × 3 viewpoints) | 75 | 29.43 | 0% (CI 0–5%) | 0% | 45.98% |
+| … overhead / tilted / low | 25 each | 37.64 / 24.40 / 26.24 | 0% each | 0% each | 58.81% / 38.12% / 41.00% |
+| ResNeXt [1] on our video, still frames | 61 | 37.92 | 0% (CI 0–6%) | 0% | 60.60% |
+| **Our tracker, same 61 video frames** | 61 | **0.00** | **100% (CI 94–100%)** | **100%** | **0.00%** |
+
+Source: `results/paper_comparison/summary.md` (`python -m scripts.paper_comparison`); paper numbers
+verbatim in `docs/report/paper_numbers.md`. Figure: `results/figures/fig_paper_comparison.png`.
+Stand-in squares are not scored for the model (out of the denominator too).
+
+**How to say it (report 4.4/4.5 and poster):**
+- *We reproduced their result on their data* (5.94% vs 5.31% per-square error; 3.80 vs 3.40
+  incorrect squares per board; the difference is within what 20 images allow). So the failure on
+  our set is not a bug in our use of their model.
+- *On our set the same model is about 8–11× worse per square* (46% of squares wrong on photos,
+  61% on video frames, vs 5.3%) and *never gets a board right* (0 of 136 boards).
+- *The paper itself shows the same pattern one generation earlier*: Chesscog went from 93.86%
+  perfect boards on its own synthetic data to 2.30% on ChessReD. Methods trained on one chess set
+  fail on the next; the authors name the single chess set as their main limitation (Sec. 6.1).
+- *Our tracker on the same frames: 0 incorrect squares on all 61 boards.* Not because it
+  recognises pieces better (it does not recognise piece types at all) but because it follows the
+  game: it needs only "changed?" and "empty/white/black", learned from the first frames.
+- *Fairness caveats to state:* different tasks (one photo vs a video from the start position);
+  our tracker needs a fixed camera and the start of the game, their model needs neither; the
+  paper's test set is 2,129 images, ours 75 photos + 61 frames of one game (CIs given); we did not
+  retrain their model on our set (no labelled data for it — that is the point).
+
+### Finer-grained results (pick 2–3 for the report, more for the poster)
+From `results/paper_comparison/summary.md` unless noted.
+- **Viewpoint (model, photos):** tilted 38% and low 41% of squares wrong, overhead worst at 59%.
+  Overhead is the angle our tracker uses, and the one the model handles worst on our set.
+- **Number of pieces (model, photos):** 9.7% of occupied squares right with 22–26 pieces, 7.0%
+  with 13–20, 5.3% with 5–12. The paper's own marking ablation also falls from early to end game
+  (100% → 60% → 40%).
+- **Game phase (model, video):** 63% of squares wrong in plies 1–29, 59% in plies 30–70: no phase
+  where it works.
+- **Per piece type (model, video):** exact class right for at most 34% of any piece type (black
+  knights); 0–2% for both queens, the black king and black bishops; even the colour is right for
+  only 3–56% depending on the piece; 42% of *empty* squares are called occupied (mostly "black
+  pawn"). This is the reason the model's evidence cannot drive the tracker (Table 2: 3/70).
+- **Per move type (tracker, Table 2):** captures 16/16, castling 2/2, en passant 1/1, promotion
+  1/1, quiet moves 50/50.
+- **Delay (tracker):** every move was read 0.53 s after the hand left the board (all 61 still
+  moments): the 0.5 s stillness window plus one frame. Near real time for a user.
+- **Speed (tracker, CPU laptop, two runs, depends on load):** 7.7–12.9× faster than real time with
+  motion only, 5.9–9.5× with the hand check; the authors' model needs 1.3–1.8 s per frame on the
+  same CPU (under one board per second, without any tracking). Quote "at least 6× real time".
+- **Hands:** a hand was over the board in 17% of sampled frames; only 1.6% of frames (2 stretches
+  ≥ 0.5 s) had a hand over the board while motion alone said "still" — the only moments the hand
+  check can matter, which is why it made no difference on this take (Table 2).
+- **Per-square reading noise (tracker):** at 33 of 63 still moments at least one square's
+  empty/white/black reading is wrong (most often g1), yet 70/70 moves: decisions rest on change +
+  legality (`results.md` 2026-12-16).
+- **Contrast filter:** auto-selected CLAHE (separability 2.35 vs 1.83); without it, one misread
+  (23...Kh8) and the free run ends at ply 46 instead of 70 (Fig. 6).
+- **Deviation detection (Table 3):** first deviation located in every take; 1 confirmed so far.
+
 ## 3. Figures
 
 All are committed. Photo figures are JPEG (small). Use at most ~6 in the report; captions count
@@ -104,6 +182,7 @@ towards the word limit, so keep them to 1–2 sentences.
 | Fig. 4 | `results/examples/fig_examples.jpg` | Real frames before and after a move (board-view crop, White at the bottom), and the move the tracker read. Rows: castling; en passant; promotion and recapture read as a pair; a deliberate mistake (wrong knight) reported as played. | 4.4 |
 | Fig. 5 | `results/examples/ex6_model.jpg` | The same real frame read by the recent model [1]: 6 of 28 pieces right (red = wrong); our tracker had the position right. | 4.4 |
 | Fig. 6 | `results/examples/ex5_filter.jpg` | The one failure on the real game, without the contrast filter: the dark king moving onto a dark square (23...Kh8) is read as 23...Qg5. With the filter it is read correctly. | 4.4 failures |
+| Fig. 7 (or poster) | `results/figures/fig_paper_comparison.png` | Our results in the paper's metrics: per-square error and boards with no mistakes, for the numbers the paper reports on its own data (green), the paper's model on our chess set (orange) and our tracker (blue). | 4.4 / 4.5 |
 | optional | `results/figures/tracking/figT3_comparison.png` | Per-move accuracy by method and by move type (same data as Table 2; use the table OR this, not both). | 4.4 |
 | optional | `results/figures/fig5_error_heatmap.png`, `fig4_confusion.png` | Where on the board / which pieces the recent model gets wrong on our photos. | 4.4 |
 
@@ -211,3 +290,23 @@ Regenerate: `python -m scripts.make_examples` (needs the board-view videos:
 - Report figures for the tracker: `results/figures/tracking/`.
 - Citations with what each contributed: `docs/report/citations.md`.
 - Struggles, for the reflection: `docs/report/notes.md`, "Struggles and how we handled them".
+
+---
+
+## 7. Poster plan (individual poster)
+
+Story in four panels, left to right:
+1. **Problem.** "Recording an over-the-board game without an electronic board." One photo of the
+   setup (phone over the board) and the viewer screenshot.
+2. **A recent method does not transfer.** `fig_paper_comparison.png` (left half) plus `ex6_model.jpg`:
+   5.3% of squares wrong on its own set, 46–61% on ours, 0 of 136 boards right. One line: the
+   paper's own Chesscog result shows the same drop (93.9% → 2.3%).
+3. **Our idea: follow the game instead of recognising pieces.** `figT1_system.png` and
+   `figT2_evidence.jpg` (castling row): only "which squares changed" and "empty/white/black",
+   learned from the first frames; the rules of chess do the rest.
+4. **Results.** Table 2 as a big number ("70/70 moves, 0 errors on its own"), `fig_examples.jpg`
+   rows (castling, en passant, promotion), the caught mistake (`ex4_error_caught.jpg`), and one
+   line each on delay (0.53 s) and speed (9.5× real time).
+Footer: limitations (fixed camera, needs the start, one set/one game) and future work (use the
+tracker to label video for training a recognition model on new sets).
+

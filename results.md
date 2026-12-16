@@ -362,6 +362,23 @@ folder as real results; if you log a dry run, put **SIMULATED** in the title.
   For future work, error recovery should be a search over alternative legal histories with a high
   acceptance bar, validated on takes with known errors.
 
+### 2026-12-16: Our results in the paper's own metrics (comparison with Masouris & van Gemert, Table 3)
+- **Command:** `python -m scripts.paper_comparison` (then `python -m scripts.make_paper_figure`)
+- **Data:** 20 ChessReD test images; our 75 photos; the 61 still frames of `successful` where the
+  tracker accepted a move (plies 1–70). Paper numbers verbatim in docs/report/paper_numbers.md.
+- **Result** (mean incorrect squares / boards with no mistakes / ≤1 mistake / per-square error):
+  paper ResNeXt on ChessReD 3.40 / 15.26% / 25.92% / 5.31%; our rerun on 20 ChessReD images
+  3.80 / 10.0% / 20.0% / 5.94%; ResNeXt on our photos 29.43 / 0% / 0% / 45.98% (overhead 58.8%,
+  tilt 38.1%, low 41.0% of squares wrong); ResNeXt on our video frames 37.92 / 0% / 0% / 60.60%;
+  **our tracker on the same frames 0.00 / 100% / 100% / 0.00%**. Model per piece type on video:
+  exact class ≤ 34%, queens/black king ~0%, 42% of empty squares called occupied. Tracker reads
+  each move 0.53 s after the hand leaves (all 61 moments); 5.9–9.5× real time with hands on CPU
+  (load-dependent); the model takes 1.3–1.8 s per frame.
+- **Meaning:** we reproduce the paper on its data (5.9% vs 5.3% square error), so the model's
+  failure on our set (46–61%) is a transfer failure, mirroring the paper's own Chesscog drop
+  (93.9% → 2.3% boards). Following the game instead of recognising pieces gives perfect boards on
+  the same frames. Full tables: results/paper_comparison/summary.md.
+
 ---
 
 ## Humans
