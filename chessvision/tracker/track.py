@@ -81,6 +81,8 @@ class TrackResult:
     start_t: float | None = None
     start_fen: str = chess.STARTING_FEN
     start_mismatch: list[str] = field(default_factory=list)   # squares unlike the start position
+    end_mismatch: list[str] = field(default_factory=list)     # squares unlike the tracked board at the end
+    end_t: float | None = None
     evidence: list = field(default_factory=list, repr=False)
 
     def pgn(self) -> str:
@@ -101,6 +103,7 @@ class TrackResult:
     def to_json(self) -> str:
         return json.dumps({"video": self.video, "settings": self.settings, "start_t": self.start_t,
                            "start_fen": self.start_fen, "start_mismatch": self.start_mismatch,
+                           "end_mismatch": self.end_mismatch, "end_t": self.end_t,
                            "final_fen": self.final_fen, "moves": [asdict(m) for m in self.moves],
                            "events": [asdict(e) for e in self.events]}, indent=1)
 
@@ -181,6 +184,7 @@ def track(video: str, settings: Settings | None = None, *, truth: list[str] | No
     quiet_run, evaluated = 0, False
     recent: list[np.ndarray] = []
     ref_patches = ref_probs = ref_warp = None
+    last_seen, last_seen_t = None, None
     t_ply = 0
     waited = 0
     last_squares: set[int] = set()
@@ -230,6 +234,7 @@ def track(video: str, settings: Settings | None = None, *, truth: list[str] | No
             d = change_scores(patches, ref_patches)
             log_state, p_change = model.log_probs(feats), change_probs(d)
         dec = decide(board, log_state, p_change, min_gain=st.min_gain, two_ply=st.two_ply)
+        last_seen, last_seen_t = log_state.argmax(1), fr.t
         # Consistency check: a move is accepted only if it explains every changed square (a hand
         # or shadow resting on the board leaves changes no legal move explains). After
         # `patience` inconsistent quiet moments in a row, accept the best reading anyway
@@ -282,4 +287,10 @@ def track(video: str, settings: Settings | None = None, *, truth: list[str] | No
         ref_patches, ref_probs, ref_warp = patches, p13, wb
         model.update(feats, states_of(board))
     res.final_fen = board.fen()
+    if last_seen is not None:
+        # Squares whose state at the last quiet moment disagrees with the tracked board: something
+        # no legal move explained (an illegal placement, a knocked piece, a half-made move).
+        res.end_mismatch = [chess.square_name(chess.square(i % 8, 7 - i // 8))
+                            for i in np.flatnonzero(last_seen != states_of(board))]
+        res.end_t = last_seen_t
     return res

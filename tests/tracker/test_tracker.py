@@ -127,3 +127,30 @@ def test_start_and_end_times(synth_video):
     assert [m.uci for m in tail.moves] == GAME[12:24] and tail.start_t >= t
     head = track(synth_video, Settings(use_hands=False, end_sec=t))
     assert [m.uci for m in head.moves] == GAME[:12]
+
+
+# ---- checking a recording against the script (scripts/check_game.py) ----
+
+@pytest.fixture(scope="module")
+def check():
+    from scripts.check_game import check as run
+    return lambda path: run(path, Settings(use_hands=False), 0, chess.STARTING_FEN)[0]
+
+
+def test_check_finds_incomplete_video(synth_video, check):
+    rep = check(synth_video)                                   # first 24 plies of the script
+    assert rep["matching_plies"] == 24 and rep["incomplete"]["next_ply"] == 25
+
+
+def test_check_finds_wrong_and_illegal_moves(tmp_path, check):
+    legal = str(tmp_path / "legal.mp4")
+    make_video(legal, GAME[:14] + ["a2a3", "c8d7"], seed=7)      # 8.a3 instead of 8.Rc1
+    rep = check(legal)
+    assert rep["matching_plies"] == 14
+    assert rep["deviation"]["ply"] == 15 and rep["deviation"]["seen_uci"] == "a2a3"
+    assert rep["deviation"]["then"] == ["Bd7"]
+    illegal = str(tmp_path / "illegal.mp4")
+    make_video(illegal, GAME[:14] + ["f3f5"], seed=7)          # knight f3 to f5: not a knight move
+    rep = check(illegal)
+    assert rep["matching_plies"] == 14 and rep["deviation"]["seen"] is None
+    assert set(rep["deviation"]["squares"]) == {"f3", "f5"}
