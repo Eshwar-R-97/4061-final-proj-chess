@@ -327,6 +327,27 @@ folder as real results; if you log a dry run, put **SIMULATED** in the title.
   benefit is not significant (one ply), but it avoided the error that cut the no-filter free run
   to 45 plies. One full game: the CIs are wide.
 
+### 2026-12-16: Correction to the main result: the last two moves of `successful` were played off-script
+- **Command:** rescored results/tracking/successful/eval_moves.csv on plies 1–70 (no re-run)
+- **Data:** the player reports messing up the last two moves of the `successful` take, so plies
+  71–74 of the script are not what was played (data/capture/deliberate_errors.csv). The only
+  "miss" in the entry above (ply 71) is therefore not a tracker error.
+- **Result** (plies 1–70, played as scripted):
+
+  | variant | per-move (oracle) | 95% CI | free run |
+  |---|---|---|---|
+  | ours + hand check | **70/70 (100%)** | 94.8–100% | all 70 exact |
+  | ours, motion only | 70/70 | 94.8–100% | all 70 exact |
+  | ours, no contrast filter | 69/70 (98.6%) | 92.3–99.7% | first error ply 46 (23...Kh8 read as Qg5) |
+  | tracker with the recent model's evidence | 3/70 (4.3%) | 1.5–11.9% | first error ply 1 |
+
+  What the tracker read for the off-script ending: 36. Rh6 Kxh6 37. Qe6+ Kg7 (legal; to be
+  confirmed by the player, then plies 71–74 can be scored against what was really played).
+- **Meaning:** on every ply of the real game that followed the script, the tracker was right, and
+  it followed the whole 70-ply game on its own without an error. The contrast filter's one
+  rescued ply (23...Kh8) is the difference between a perfect free run and one that breaks at 46.
+  The report should use this table, not the 74-ply one, and say why.
+
 ---
 
 ## Humans

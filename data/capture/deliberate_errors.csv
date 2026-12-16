@@ -1,2 +1,3 @@
 video,ply,expected_san,played_san,what_the_player_did,detected_ply,detected_time,detected_as,correct_detection,source
 long_error_1,30,Ndxe5,Ncxe5,captured on e5 with the c6 knight instead of the d7 knight,30,3:21.1,15... Ncxe5 instead of 15... Ndxe5,yes,player confirmed 2026-12-16
+successful,71,Re7+ (36.) and the rest of the game,unknown (to confirm),player messed up the last two moves by accident (not planned); plies 71-74 are not the script,71,10:24.3,36. Rh6 Kxh6 37. Qe6+ Kg7 (tracker's free-run reading),to confirm,player said so 2026-12-16
