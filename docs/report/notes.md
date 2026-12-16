@@ -69,6 +69,12 @@ no training, any chess set. The recent method stays as the baseline on the same 
   tracking, because the recent method did not transfer to our set (evidence above). Record any
   peer feedback from Dec 10 here: ______
 - Limitations: needs the game from the start; persistent errors; fixed camera; promotion piece.
+- Why it works (evidence, results.md 2026-12-16): the absolute empty/white/black reading alone is
+  wrong somewhere at ~half of the quiet moments on real video (systematically on g1), yet tracking
+  was 70/70, because decisions rest on *change* + *legality*. The same evidence is why we did not
+  add a "drift correction" that edits the position from the state reading: it would fire falsely.
+- Future work: error recovery by re-searching the last few plies over legal histories when the
+  board persistently disagrees (high bar; needs takes with known errors to tune).
 - Future work: use a recognition model only to (re)initialise from a mid-game position, with
   the tracker's legality constraints; fine-tune the recognition model on frames the tracker
   labels automatically (self-labelling from video).

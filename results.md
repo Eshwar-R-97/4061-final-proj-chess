@@ -348,6 +348,20 @@ folder as real results; if you log a dry run, put **SIMULATED** in the title.
   rescued ply (23...Kh8) is the difference between a perfect free run and one that breaks at 46.
   The report should use this table, not the 74-ply one, and say why.
 
+### 2026-12-16: How noisy is the per-square state reading on real video? (decides against a "drift correction" step)
+- **Command:** scratch script: `track(successful.mp4, truth=moves[:70], keep_evidence=True)`, then at every
+  accepted quiet moment compare argmax P(empty/white/black) per square with the true position
+- **Data:** our `successful` take, plies 1–70 (tracked position correct throughout)
+- **Result:** state reading disagrees with the (correct) position at 33 of 63 quiet moments
+  (≥ 2 squares: 9; ≥ 3: 2; max 5 squares, at confidence ~1.0, around ply 45 on f4–g5).
+  Most often wrong: g1 (20 times; after castling, tall white king), then f1 (4), c8 (3), h1 (3).
+- **Meaning:** a periodic "does the state agree with the camera?" check that edits the position
+  would raise a false alarm at about half of all quiet moments, and a persistent systematic one
+  on g1, so it could corrupt a correct game. Not built. Tracking is nevertheless perfect because
+  the matcher relies mainly on *which squares changed* and on legality, not on absolute state.
+  For future work, error recovery should be a search over alternative legal histories with a high
+  acceptance bar, validated on takes with known errors.
+
 ---
 
 ## Humans
