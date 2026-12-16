@@ -247,12 +247,12 @@ def table1(summary, eval_dir: Path, out: Path, simulated: bool) -> None:
     lines += ["| Angle | All 64 correct | 95% CI | Occupied acc. | Empty acc. | Invalid | Move agrees | 95% CI |",
               "|---|---|---|---|---|---|---|---|"]
     for s in summary:
-        n = s["n_positions"]
+        n = int(s["n_positions"])
         lines.append(
-            f"| {s['angle']} | {s['all_correct']}/{n} | {float(s['all_correct_ci_low']):.1f}–"
-            f"{float(s['all_correct_ci_high']):.1f} | {float(s['occupied_acc']):.1%} | {float(s['empty_acc']):.1%} | "
-            f"{s['n_invalid']} | {s['move_agree']}/{n} | {float(s['move_agree_ci_low']):.1f}–"
-            f"{float(s['move_agree_ci_high']):.1f} |")
+            f"| {s['angle']} | {s['all_correct']}/{n} | {float(s['all_correct_ci_low']) / n:.0%}–"
+            f"{float(s['all_correct_ci_high']) / n:.0%} | {float(s['occupied_acc']):.1%} | {float(s['empty_acc']):.1%} | "
+            f"{s['n_invalid']} | {s['move_agree']}/{n} | {float(s['move_agree_ci_low']) / n:.0%}–"
+            f"{float(s['move_agree_ci_high']) / n:.0%} |")
     mc = read_csv(eval_dir / "mcnemar.csv")
     lines += ["", "Paired comparisons (exact McNemar; b = first angle right and second wrong, c = reverse):", "",
               "| Angles | Metric | b | c | p |", "|---|---|---|---|---|"]

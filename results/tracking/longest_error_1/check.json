@@ -1,0 +1,138 @@
+{
+ "video": "data/capture/videos/longest_error_1.mp4",
+ "start_ply": 0,
+ "script_plies": 74,
+ "tracked_plies": 58,
+ "matching_plies": 12,
+ "start_mismatch": [],
+ "end_mismatch": [
+  "c8",
+  "f8",
+  "f5",
+  "c4"
+ ],
+ "deviation": {
+  "ply": 13,
+  "t": 108.00269711023904,
+  "expected": "cxd5",
+  "seen": "Rc1",
+  "expected_uci": "c4d5",
+  "seen_uci": "a1c1",
+  "then": [
+   "e5",
+   "cxd5",
+   "Be7",
+   "Bd3",
+   "c5",
+   "O-O",
+   "Bb7",
+   "Nxe5",
+   "Nc6",
+   "Ne2",
+   "Rc8",
+   "Bc3",
+   "g6",
+   "Ng3",
+   "Nd7",
+   "f4",
+   "Ndxe5",
+   "dxe5",
+   "f5",
+   "exf6",
+   "Bxf6",
+   "e4",
+   "Nb4",
+   "Bxb4",
+   "Bd4+",
+   "Kh1",
+   "cxb4",
+   "Rxc8",
+   "Bc5",
+   "e5",
+   "Bxd5",
+   "Qe2",
+   "Kh8",
+   "f5",
+   "Qg5",
+   "e6",
+   "Bd6",
+   "Re1",
+   "Qh4",
+   "Kg1",
+   "gxf5",
+   "Bxf5",
+   "Bxg3",
+   "hxg3",
+   "Qd4+"
+  ]
+ },
+ "unexplained": [
+  {
+   "from": 91.86896087525271,
+   "to": 97.3357640623142,
+   "n": 2,
+   "max_changed": 11
+  },
+  {
+   "from": 124.26977000832441,
+   "to": 124.26977000832441,
+   "n": 1,
+   "max_changed": 2
+  },
+  {
+   "from": 138.00344630752767,
+   "to": 143.73692282078727,
+   "n": 2,
+   "max_changed": 6
+  },
+  {
+   "from": 183.73792175050542,
+   "to": 189.60473492686407,
+   "n": 2,
+   "max_changed": 6
+  },
+  {
+   "from": 211.2052743489119,
+   "to": 228.00569389939352,
+   "n": 3,
+   "max_changed": 13
+  },
+  {
+   "from": 258.67312641217745,
+   "to": 268.673376144607,
+   "n": 4,
+   "max_changed": 27
+  },
+  {
+   "from": 296.1407287430134,
+   "to": 303.7409185396599,
+   "n": 2,
+   "max_changed": 4
+  },
+  {
+   "from": 318.5412881436556,
+   "to": 330.54158782257105,
+   "n": 2,
+   "max_changed": 5
+  },
+  {
+   "from": 383.342906409799,
+   "to": 383.342906409799,
+   "n": 1,
+   "max_changed": 4
+  },
+  {
+   "from": 401.0766826019741,
+   "to": 405.343455821144,
+   "n": 2,
+   "max_changed": 7
+  },
+  {
+   "from": 455.3447044832917,
+   "to": 462.9448942799382,
+   "n": 3,
+   "max_changed": 5
+  }
+ ],
+ "final_fen_tracked": "2R2r1k/p6p/1p2P3/3b1B2/1p1q4/6P1/PP2Q1P1/4R1K1 w - - 1 30"
+}

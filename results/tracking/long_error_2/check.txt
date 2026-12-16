@@ -1,0 +1,4 @@
+Follows the script for 24 of 74 plies, up to 12... Rc8 at 4:10.4.
+FIRST DEVIATION at ply 25, 4:24.1: expected 13. Ng3, saw 13. Qc2.
+Unexplained change 4:18.7–4:18.7: up to 4 square(s) changed but no legal move fits (illegal or unfinished move, knocked piece, or a hand/shadow).
+At the end (4:24.1) 8 square(s) do not match the tracked position: f5 e4 d3 e2 g2 b1 d1 f1.

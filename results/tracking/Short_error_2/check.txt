@@ -1,0 +1,3 @@
+Follows the script for 19 of 74 plies, up to 10. Ne5 at 1:53.3.
+FIRST DEVIATION at ply 20, 2:00.3: expected 10... Bb7, saw 10... Nc6.
+  After it the tracker followed 2 more move(s): 11. O-O 11... Bb7

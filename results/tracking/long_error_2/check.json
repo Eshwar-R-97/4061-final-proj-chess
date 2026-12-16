@@ -1,0 +1,36 @@
+{
+ "video": "data/capture/videos/long_error_2.mp4",
+ "start_ply": 0,
+ "script_plies": 74,
+ "tracked_plies": 25,
+ "matching_plies": 24,
+ "start_mismatch": [],
+ "end_mismatch": [
+  "f5",
+  "e4",
+  "d3",
+  "e2",
+  "g2",
+  "b1",
+  "d1",
+  "f1"
+ ],
+ "deviation": {
+  "ply": 25,
+  "t": 264.13995902838747,
+  "expected": "Ng3",
+  "seen": "Qc2",
+  "expected_uci": "e2g3",
+  "seen_uci": "d1c2",
+  "then": []
+ },
+ "unexplained": [
+  {
+   "from": 258.67315523224215,
+   "to": 258.67315523224215,
+   "n": 1,
+   "max_changed": 4
+  }
+ ],
+ "final_fen_tracked": "2rq1rk1/pb2bppp/1pn2n2/2ppN3/3P4/3BP3/PPQBNPPP/2R2RK1 b - - 7 13"
+}

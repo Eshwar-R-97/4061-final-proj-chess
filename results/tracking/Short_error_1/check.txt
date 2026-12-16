@@ -1,0 +1,5 @@
+Follows the script for 6 of 74 plies, up to 3... d5 at 0:47.7.
+FIRST DEVIATION at ply 7, 0:47.7: expected 4. Nf3, saw 4. Nh3.
+  (read together with another move at one quiet moment: check the video there)
+  After it the tracker followed 6 more move(s): 4... h5 5. g4 5... hxg4 6. Ng5 6... g3 7. fxg3
+At the end (1:05.5) 2 square(s) do not match the tracked position: h2 g1.

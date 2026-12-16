@@ -4,7 +4,7 @@
         [--plies 21 33 63] [--out results/tracking/<video>/figures]
 
   figT1_system.png      system diagram (external components marked)
-  figT2_evidence.png    how moves are found: reference and current board, P(changed) per square,
+  figT2_evidence.jpg    how moves are found: reference and current board, P(changed) per square,
                         chosen move vs runner-up, for a few plies (default: first castle,
                         en passant, promotion of the test game)
   figT3_comparison.png  per-move accuracy by variant and by move type (needs eval_summary.csv)
@@ -132,22 +132,43 @@ def fig_evidence(video: str, plies: list[int], out: Path, settings: Settings, sy
             ax.axis("off")
         sq = changed_squares(e["fen_before"], e["moves"])
         heat(ax_row[2], e["p_change"], sq,
-             f"P(changed); orange = squares of {name}\nrunner-up {' '.join(e['second']) or 'no move'}, "
+             f"P(changed), orange = chosen move\nrunner-up {' '.join(e['second']) or 'no move'}, "
              f"margin {e['margin']:.0f}")
         ax_row[0].text(-0.02, 0.5, name, transform=ax_row[0].transAxes, rotation=90, ha="right",
                        va="center", fontsize=12, weight="bold")
     fig.tight_layout()
     stamp(fig, synthetic)
-    fig.savefig(out / "figT2_evidence.png", dpi=160)
+    fig.savefig(out / "figT2_evidence.jpg", dpi=160, pil_kwargs={"quality": 88})
     plt.close(fig)
 
 
-def fig_comparison(eval_dir: Path, out: Path, synthetic: bool) -> None:
+def restrict(rows: list[dict], moves_csv: Path, max_ply: int) -> list[dict]:
+    """Recount the per-variant oracle results on plies 1..max_ply from eval_moves.csv (for a take
+    whose last moves were played off-script)."""
+    per = list(csv.DictReader(open(moves_csv)))
+    types = sorted(k[5:] for k in rows[0] if k.startswith("type_"))
+    out = []
+    for r in rows:
+        mine = [m for m in per if m["variant"] == r["variant"] and int(m["ply"]) <= max_ply]
+        if not mine:                                   # "model alone": per frame, kept as is
+            out.append(dict(r, oracle_correct="0" if r["oracle_correct"] == "0" else r["oracle_correct"]))
+            continue
+        r = dict(r, plies=str(len(mine)), oracle_correct=str(sum(m["correct"] == "True" for m in mine)))
+        for t in types:
+            tm = [m for m in mine if m["type"] == t]
+            r[f"type_{t}"] = f"{sum(m['correct'] == 'True' for m in tm)}/{len(tm)}"
+        out.append(r)
+    return out
+
+
+def fig_comparison(eval_dir: Path, out: Path, synthetic: bool, max_ply: int = 0) -> None:
     path = eval_dir / "eval_summary.csv"
     if not path.exists():
         print(f"{path} missing: run scripts.eval_tracking first", file=sys.stderr)
         return
     rows = list(csv.DictReader(open(path)))
+    if max_ply:
+        rows = restrict(rows, eval_dir / "eval_moves.csv", max_ply)
     tracked = [r for r in rows if r["variant"] in ("ours+hands", "ours", "ours, no filter", "model")]
     types = sorted(k[5:] for k in rows[0] if k.startswith("type_"))
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(11, 3.8), gridspec_kw={"width_ratios": [1, 2.2]})
@@ -166,6 +187,7 @@ def fig_comparison(eval_dir: Path, out: Path, synthetic: bool) -> None:
         a1.text(v + 1, yi, txt, va="center", fontsize=8, color=TEXT)
     a1.set_yticks(y, [VARIANT_LABELS[n] for n in names], fontsize=8)
     a1.set_xlim(0, 125)
+    a1.set_xticks(range(0, 101, 25))
     a1.set_xlabel("moves read correctly (oracle), %", fontsize=8)
     a1.spines[["top", "right"]].set_visible(False)
 
@@ -177,10 +199,11 @@ def fig_comparison(eval_dir: Path, out: Path, synthetic: bool) -> None:
         bars = a2.bar(x + (k - (len(tracked) - 1) / 2) * width, v, width * 0.92,
                       color=VARIANT_COLOURS[r["variant"]], label=VARIANT_LABELS[r["variant"]])
         for bx, (a, b) in zip(bars, fr):
-            a2.text(bx.get_x() + bx.get_width() / 2, bx.get_height() + 1.5, f"{a}/{b}", ha="center",
-                    fontsize=6.5, color=TEXT)
+            a2.text(bx.get_x() + bx.get_width() / 2, bx.get_height() + 2, f"{a}/{b}", ha="center",
+                    va="bottom", rotation=90, fontsize=6.5, color=TEXT)
     a2.set_xticks(x, types, fontsize=8)
-    a2.set_ylim(0, 115)
+    a2.set_ylim(0, 128)
+    a2.set_yticks(range(0, 101, 20))
     a2.set_ylabel("correct, %", fontsize=8)
     a2.legend(fontsize=7, frameon=False, loc="upper center", ncol=3, bbox_to_anchor=(0.5, 1.12))
     a2.spines[["top", "right"]].set_visible(False)
@@ -198,17 +221,23 @@ def main() -> int:
     ap.add_argument("--no-hands", action="store_true")
     ap.add_argument("--synthetic", action="store_true")
     ap.add_argument("--out")
+    ap.add_argument("--max-ply", type=int, default=0,
+                    help="score the comparison on plies 1..N only (last moves played off-script)")
+    ap.add_argument("--only", choices=["system", "evidence", "comparison"])
     add_start_args(ap, fen=False)
     args = ap.parse_args()
     eval_dir = Path(args.eval_dir or f"results/tracking/{Path(args.video).stem}")
     out = Path(args.out or eval_dir / "figures")
     out.mkdir(parents=True, exist_ok=True)
     synthetic = args.synthetic or "synth" in Path(args.video).name
-    fig_system(out)
+    if args.only in (None, "system"):
+        fig_system(out)
     st = Settings(use_hands=not args.no_hands)
     start_fen = start_from_args(args, st)
-    fig_evidence(args.video, args.plies, out, st, synthetic, args.start_ply, start_fen)
-    fig_comparison(eval_dir, out, synthetic)
+    if args.only in (None, "evidence"):
+        fig_evidence(args.video, args.plies, out, st, synthetic, args.start_ply, start_fen)
+    if args.only in (None, "comparison"):
+        fig_comparison(eval_dir, out, synthetic, args.max_ply)
     print(f"wrote figures to {out}/")
     return 0
 

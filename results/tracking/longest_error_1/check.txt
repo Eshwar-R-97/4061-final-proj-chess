@@ -1,0 +1,11 @@
+Follows the script for 12 of 74 plies, up to 6... b6 at 1:24.0.
+FIRST DEVIATION at ply 13, 1:48.0: expected 7. cxd5, saw 7. Rc1.
+  (read together with another move at one quiet moment: check the video there)
+  After it the tracker followed 45 more move(s): 7... e5 8. cxd5 8... Be7 9. Bd3 9... c5 10. O-O 10... Bb7 11. Nxe5 11... Nc6 12. Ne2 12... Rc8 13. Bc3 ...
+Unexplained change 1:31.9–1:37.3: up to 11 square(s) changed but no legal move fits (illegal or unfinished move, knocked piece, or a hand/shadow).
+Unexplained change 2:04.3–2:04.3: up to 2 square(s) changed but no legal move fits (illegal or unfinished move, knocked piece, or a hand/shadow).
+Unexplained change 2:18.0–2:23.7: up to 6 square(s) changed but no legal move fits (illegal or unfinished move, knocked piece, or a hand/shadow).
+Unexplained change 3:03.7–3:09.6: up to 6 square(s) changed but no legal move fits (illegal or unfinished move, knocked piece, or a hand/shadow).
+Unexplained change 3:31.2–3:48.0: up to 13 square(s) changed but no legal move fits (illegal or unfinished move, knocked piece, or a hand/shadow).
+Unexplained change 4:18.7–4:28.7: up to 27 square(s) changed but no legal move fits (illegal or unfinished move, knocked piece, or a hand/shadow).
+At the end (7:42.9) 4 square(s) do not match the tracked position: c8 f8 f5 c4.

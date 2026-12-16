@@ -1,0 +1,25 @@
+{
+ "video": "data/capture/videos/Short_error_2.mp4",
+ "start_ply": 0,
+ "script_plies": 74,
+ "tracked_plies": 22,
+ "matching_plies": 19,
+ "start_mismatch": [
+  "h2"
+ ],
+ "end_mismatch": [],
+ "deviation": {
+  "ply": 20,
+  "t": 120.26940685045948,
+  "expected": "Bb7",
+  "seen": "Nc6",
+  "expected_uci": "c8b7",
+  "seen_uci": "b8c6",
+  "then": [
+   "O-O",
+   "Bb7"
+  ]
+ },
+ "unexplained": [],
+ "final_fen_tracked": "r2q1rk1/pb2bppp/1pn2n2/2ppN3/3P4/2NBP3/PP1B1PPP/2RQ1RK1 w - - 4 12"
+}

@@ -1,6 +1,6 @@
 # Report notes (collected while building)
 
-The prose draft is `docs/report/draft.md`; these are the raw notes behind it.
+The prose draft is `docs/report/draft.md`; these are the raw notes behind it. **Start from `docs/report/report_kit.md`**: verified numbers, ready tables, figures with captions, and what the draft must change.
 
 Report: 2,000–3,000 words (hard limit, captions included), prose not bullets, every figure
 referenced and captioned. Sections and points below follow the grading rubric.
