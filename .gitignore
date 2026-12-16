@@ -10,4 +10,6 @@ results/fake/
 .DS_Store
 data/capture/raw_heic/
 data/game/videos/
-data/capture/videos/
+data/capture/videos/*
+!data/capture/videos/*.corners.json
+!data/capture/videos/*.start.json
