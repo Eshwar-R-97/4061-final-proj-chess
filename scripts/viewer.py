@@ -112,7 +112,12 @@ def video_entry(video: Path, args, hands, cache: dict) -> dict:
                       "match": (exp["uci"] == m["uci"]) if exp else None})
         positions.append({"fen": board.fen(), **advice(board.fen(), args.depth, cache)})
     info = video_info(str(video))
-    return {"name": video.name, "src": os.path.relpath(video.resolve(), OUT.parent.resolve()),
+    from scripts.make_board_videos import display_path
+    disp = display_path(video)
+    use_disp = disp.exists() and disp.stat().st_mtime > corners_path(str(video)).stat().st_mtime
+    rel = lambda p: os.path.relpath(Path(p).resolve(), OUT.parent.resolve())
+    return {"name": video.name, "src": rel(disp if use_disp else video), "src_orig": rel(video),
+            "board_view": use_disp,
             "duration": info["frames"] / info["fps"] if info["fps"] else 0, "size": f"{info['width']}x{info['height']}",
             "start_ply": start_ply, "start_t": tr.get("start_t"), "moves": moves, "positions": positions,
             "timeline": tr.get("timeline", []),
@@ -218,6 +223,8 @@ def serve(videos: list[Path], args, hands, cache: dict) -> None:
                     with lock:
                         save_corners(str(video), corners, frame)
                         print(f"saved corners for {video.name}; retracking ...", flush=True)
+                        from scripts.make_board_videos import make
+                        print(make(str(video), 720, 0.07), flush=True)     # cropped/turned copy
                         build(videos, args, hands, cache, retrack={video.name})
                     return self._json(200, {"ok": True})
             except Exception as e:                             # report to the page, keep serving

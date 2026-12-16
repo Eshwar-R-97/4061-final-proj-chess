@@ -249,7 +249,7 @@ canvas.addEventListener('click', ev => {
 function load(i) {
   V = DATA.videos[i]; lastKey = '';
   vid.src = encodeURI(V.src);
-  $('meta').textContent = `${V.size} · ${fmt(V.duration)} · ${V.moves.length} moves read`;
+  $('meta').textContent = `${V.board_view ? 'board view' : V.size} · ${fmt(V.duration)} · ${V.moves.length} moves read`;
   $('moves').innerHTML = V.moves.map(m => `<tr class="mv" data-t="${m.t}"><td class="num">${m.ply}</td>
       <td>${moveLabel(m.ply, m.san)}</td><td class="${m.match === false ? 'bad' : ''}">${m.script_san || '–'}</td>
       <td class="${m.match ? 'ok' : 'bad'}">${m.match === true ? '✓' : m.match === false ? '✗' : ''}</td>
@@ -332,7 +332,18 @@ ed.addEventListener('pointerdown', ev => { const p = edPoint(ev);
   if (bd * edScale() < 60) { drag = best; ed.setPointerCapture(ev.pointerId); } });
 ed.addEventListener('pointermove', ev => { if (drag >= 0) { C[drag] = edPoint(ev); hover = null; } drawEditor(); });
 ed.addEventListener('pointerup', () => { drag = -1; drawEditor(); });
+function swapSource(src, then) {                   // keep the time when switching video files
+  const t = vid.currentTime;
+  if (vid.getAttribute('src') === encodeURI(src)) { then && then(); return; }
+  vid.addEventListener('loadeddata', () => { vid.currentTime = t; vid.addEventListener('seeked', () => then && then(), {once: true}); }, {once: true});
+  vid.src = encodeURI(src);
+}
 function setEditing(on) {
+  if (on && V.board_view) { swapSource(V.src_orig, () => setEditing2(true)); return; }
+  if (!on && V.board_view) swapSource(V.src);
+  setEditing2(on);
+}
+function setEditing2(on) {
   $('editor').style.display = on ? 'block' : 'none'; vid.style.display = on ? 'none' : 'block';
   $('editbar').style.display = on ? 'flex' : 'none'; $('editMsg').textContent = '';
   if (on) { vid.pause(); C = V.corners.map(p => [...p]);

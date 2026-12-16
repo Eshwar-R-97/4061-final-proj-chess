@@ -43,6 +43,7 @@ moves (PGN) + Stockfish best move after each                    scripts/track_ga
 | Demo video | `python -m scripts.render_tracking VIDEO [--start S --end S]` |
 | Report figures | `python -m scripts.make_tracking_figures VIDEO` (figT1 system, figT2 evidence, figT3 comparison) |
 | Watch videos back next to the tracked board (+ hands/moves timeline) | `python -m scripts.viewer [--calibrate] [--retrack]` → `results/viewer/index.html` |
+| Board-view copies for watching (cropped, White at the bottom) | `python -m scripts.make_board_videos` → `<folder>/board/*.mp4` (viewer uses them automatically) |
 | Convert iPhone .mov to .mp4 (H.264) | `python data/capture/convert_mov.py` (videos in `data/capture/videos/`) |
 | Does a video follow the script? Where does it deviate? | `python -m scripts.check_game VIDEO` |
 | Start mid-game / part of a video | add `--start-ply N` (or `--fen FEN` for track_game), `--start SEC`, `--end SEC` |
