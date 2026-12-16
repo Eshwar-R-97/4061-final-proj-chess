@@ -12,7 +12,8 @@ so each move is scored on its own) and *free* (the tracker's own state, as a use
   ours         square evidence, motion only
   model        the authors' end-to-end model (Masouris & van Gemert 2024) as per-square evidence
                inside the same tracker  [--with-model; ~3 s per quiet moment]
-and the authors' model alone, frame by frame, on the quiet frames [--with-model].
+and the authors' model alone, frame by frame, on the quiet frames [--with-model]; squares holding
+a stand-in for one of our set's missing pieces are left out of its score.
 
 Writes <out>/eval_moves.csv (one row per true ply and variant), <out>/eval_summary.csv and
 <out>/eval_summary.md, and the per-variant track JSON files.
@@ -25,10 +26,10 @@ from pathlib import Path
 import chess
 import numpy as np
 
-from chessvision.contract import placement_to_classes
+from chessvision.contract import placement_to_classes, square_index
 from chessvision.engine.metrics import mcnemar_exact, wilson
 from chessvision.tracker import Settings, track
-from chessvision.tracker.testgame import add_start_args, start_from_args
+from chessvision.tracker.testgame import add_start_args, stand_ins_after, start_from_args
 from chessvision.tracker.geometry import load_corners
 from chessvision.tracker.video import frames, scale_for
 
@@ -86,9 +87,16 @@ def model_alone(video: str, oracle_run, truth: list[str], st: Settings, start_pl
             b.push_uci(u)
         pred = mev.probs(fr.image).argmax(1)
         true = np.array(placement_to_classes(b.board_fen()))
-        rows.append({"ply": ply, "squares_correct": int((pred == true).sum()),
-                     "occupied_correct": int(((pred == true) & (true != 12)).sum()),
-                     "occupied": int((true != 12).sum()), "board_exact": bool((pred == true).all())})
+        # Squares holding a stand-in (our set's missing pieces) are not scored: no model could
+        # recognise a bottle cap as a rook.
+        real = np.ones(64, dtype=bool)
+        for sq in stand_ins_after(ply):
+            real[square_index(sq)] = False
+        ok = (pred == true) & real
+        rows.append({"ply": ply, "squares_scored": int(real.sum()), "squares_correct": int(ok.sum()),
+                     "occupied_correct": int((ok & (true != 12)).sum()),
+                     "occupied": int(((true != 12) & real).sum()),
+                     "board_exact": bool(((pred == true) | ~real).all())})
     return rows
 
 
@@ -140,7 +148,8 @@ def main() -> int:
 
     summary = []
     for name, v in variants.items():
-        correct = sum(1 for m in v["by_ply"].values() if m.correct)
+        scored = {int(r["ply"]) for r in rows}
+        correct = sum(1 for p, m in v["by_ply"].items() if m.correct and p in scored)
         by_type = {}
         for r in rows:
             t = move_type(r["flags"])
@@ -150,7 +159,7 @@ def main() -> int:
         lo, hi = wilson(correct, len(truth))
         summary.append({"variant": name, "plies": len(truth), "oracle_correct": correct,
                         "oracle_acc_95ci": f"{correct / len(truth):.1%} [{lo:.1%}, {hi:.1%}]",
-                        "oracle_missed": len(truth) - len(v["by_ply"]),
+                        "oracle_missed": sum(int(r["ply"]) not in v["by_ply"] for r in rows),
                         "free_plies_before_first_error": v["free_plies_before_first_error"],
                         "free_game_exact": v["free_game_exact"],
                         **{f"type_{t}": f"{k}/{n}" for t, (k, n) in sorted(by_type.items())}})
@@ -159,7 +168,7 @@ def main() -> int:
         n = len(mrows)
         summary.append({"variant": "model alone (per frame)", "plies": n,
                         "oracle_correct": sum(r["board_exact"] for r in mrows),
-                        "square_acc": f"{sum(r['squares_correct'] for r in mrows) / (64 * n):.1%}" if n else "",
+                        "square_acc": f"{sum(r['squares_correct'] for r in mrows) / sum(r['squares_scored'] for r in mrows):.1%}" if n else "",
                         "occupied_acc": f"{sum(r['occupied_correct'] for r in mrows) / max(1, sum(r['occupied'] for r in mrows)):.1%}" if n else ""})
     names = list(variants)
     tests = []

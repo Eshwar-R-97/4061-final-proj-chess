@@ -52,3 +52,33 @@ def start_from_args(args, settings) -> str:
             raise SystemExit("give --start-ply or --fen, not both")
         return chess.Board(args.fen).fen()
     return fen_after(args.start_ply)
+
+
+# Our set is missing Black's d-pawn and a-rook and White's a-rook, and has no second White queen
+# for 32.e8=Q+: those are played with stand-ins (data/game/RECORDING.md).
+STAND_IN_START = {"d7": "dark", "a8": "dark", "a1": "light"}
+
+
+def stand_ins_after(ply: int) -> dict[str, str]:
+    """{square: 'dark'|'light'} of the squares holding a stand-in after `ply` plies."""
+    board = chess.Board()
+    where = {chess.parse_square(s): c for s, c in STAND_IN_START.items()}
+    for r in rows()[:ply]:
+        mv = chess.Move.from_uci(r["uci"])
+        moved = where.pop(mv.from_square, None)
+        where.pop(mv.to_square, None)                                   # captured
+        if board.is_en_passant(mv):
+            where.pop(mv.to_square + (-8 if board.turn == chess.WHITE else 8), None)
+        if board.is_castling(mv):                                       # the rook moves too
+            rank = 0 if board.turn == chess.WHITE else 7
+            kingside = chess.square_file(mv.to_square) == 6
+            r_from = chess.square(7 if kingside else 0, rank)
+            r_to = chess.square(5 if kingside else 3, rank)
+            if r_from in where:
+                where[r_to] = where.pop(r_from)
+        if mv.promotion:
+            moved = "light" if board.turn == chess.WHITE else "dark"
+        if moved:
+            where[mv.to_square] = moved
+        board.push(mv)
+    return {chess.square_name(s): c for s, c in sorted(where.items())}

@@ -12,7 +12,9 @@ It contains both kinds of "hard" move the tracker must handle: castling for both
    the gap all work. **The phone must not move during the recording.**
 2. Whole board in frame with a little margin; White's side (rank 1) at the bottom of the picture.
 3. Camera app → **Video**, **1080p at 30 fps** (Settings → Camera → Record Video). 4K is not
-   needed and makes huge files.
+   needed and makes huge files. In the same menu turn **HDR Video off** and **Auto FPS off**
+   (HDR changes colours between scenes; Auto FPS varies the frame rate in dim light).
+   Print `data/game/playbook.pdf`: setup page, then the board after every move to check against.
 4. Before pressing record, **press and hold on the board** until "AE/AF LOCK" appears. This stops
    the brightness and focus from changing when your hand comes in. Don't use zoom.
 5. Even lighting, no flash, and keep your body's shadow off the board where you can.
