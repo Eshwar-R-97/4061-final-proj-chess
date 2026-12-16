@@ -270,6 +270,33 @@ folder as real results; if you log a dry run, put **SIMULATED** in the title.
   reference refresh), pair search not triggered when a pair changes only 2 squares. Real numbers
   need the recorded game.
 
+### 2026-12-16: Real recordings: first tracking run and script check
+- **Command:** `python data/capture/convert_mov.py`; corners found automatically
+  (`refine_corners`, checked visually for all 7 takes); `python -m scripts.viewer --videos data/capture/videos`
+  (tracking with the MediaPipe hand check, then `scripts/check_game.py` logic against data/game/moves.csv)
+- **Data:** our 7 iPhone recordings (1080×1920 portrait, 30 fps, 1–11 min), data/capture/videos/ (gitignored);
+  ground truth for the deliberate errors in data/capture/deliberate_errors.csv
+- **Result:**
+
+  | take | length | follows the script for | first deviation reported |
+  |---|---|---|---|
+  | successful | 10:40 | 70 / 74 plies | ply 71 (36. Rh6 read for 36. Re7+), 10:24 |
+  | long_error_1 | 4:24 | 29 | ply 30: 15...Ncxe5 for 15...Ndxe5, 3:21: **the deliberate error, confirmed by the player** |
+  | long_error_2 | 4:26 | 24 | ply 25: 13. Qc2 for 13. Ng3, 4:24 |
+  | longest_error_1 | 7:47 | 12 | ply 13: 7. Rc1 for 7. cxd5, 1:48 (+ several unexplained stretches) |
+  | Short_error_1 | 1:07 | 6 | ply 7: 4. Nh3 for 4. Nf3, 0:47 |
+  | Short_error_2 | 2:26 | 19 | ply 20: 10...Nc6 for 10...Bb7, 2:00 |
+  | short_error_3 | 1:08 | 9 | ply 10: 5...b6 for 5...O-O, 0:56 |
+
+  Automatic contrast filter: "none" chosen on 6 takes, CLAHE on `successful` (separability 2.35 vs 1.83).
+  Separability on real video (1–7) is far below synthetic (~15): the real task is harder.
+- **Meaning:** on the full real game the tracker followed 70 of 74 plies in its own (free) run,
+  including both castles, en passant and the promotion. The long_error_1 deviation is the
+  hardest kind (which knight captured on e5, both moves legal, same destination) and was found
+  at the right move. The other deviations still need the player's notes to say whether each is
+  the planned error or a tracker error. Per-move (oracle) accuracy and the baseline: eval_tracking
+  on `successful`, running.
+
 ---
 
 ## Humans

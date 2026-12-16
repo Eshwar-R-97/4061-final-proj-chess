@@ -1,0 +1,2 @@
+video,ply,expected_san,played_san,what_the_player_did,detected_ply,detected_time,detected_as,correct_detection,source
+long_error_1,30,Ndxe5,Ncxe5,captured on e5 with the c6 knight instead of the d7 knight,30,3:21.1,15... Ncxe5 instead of 15... Ndxe5,yes,player confirmed 2026-12-16
