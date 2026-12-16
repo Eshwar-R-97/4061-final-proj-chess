@@ -200,7 +200,12 @@ function update() {
   $('engine').innerHTML = pos.best_san ? `${side} to move · Stockfish: <b>${pos.best_san}</b> (${pos.score})` : pos.score;
   if (diff.length) $('engine').innerHTML += `<br><span class="bad">Differs from the script on ${diff.join(' ')}</span>`;
   document.querySelectorAll('#moves tr').forEach((tr, i) => tr.classList.toggle('cur', i === k - 1));
-  const cur = document.querySelector('#moves tr.cur'); if (cur) cur.scrollIntoView({block: 'nearest'});
+  const cur = document.querySelector('#moves tr.cur');
+  if (cur) {                                   // scroll only the move list, never the page
+    const box = cur.closest('.moves'), b = box.getBoundingClientRect(), r = cur.getBoundingClientRect();
+    const head = box.querySelector('thead') ? box.querySelector('thead').getBoundingClientRect().height : 0;
+    if (r.top < b.top + head || r.bottom > b.bottom) box.scrollTop += r.top - b.top - head - box.clientHeight / 3;
+  }
 }
 
 // ---- timeline ----
