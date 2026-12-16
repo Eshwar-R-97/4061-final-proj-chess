@@ -63,6 +63,18 @@ and black squares look like from that first quiet moment. If the position on the
 one you named, it warns (`WARNING: N squares do not look like the start position`), listing them.
 `--start SEC` / `--end SEC` restrict any command to part of a video, e.g. to skip a false start.
 
+## Checking a recording against the script
+
+```bash
+python -m scripts.check_game data/game/videos/take1.mov
+```
+
+prints how many moves of the script the video follows, the **first deviation** (expected move,
+move seen, video time, and what was played after it), whether the video simply **stops early**,
+and moments where pieces changed but **no legal move** explains it (an illegal or half-made move,
+a knocked piece), with the squares that disagree at the end. Use it on deliberately wrong or
+incomplete takes, and on every real take before evaluating it.
+
 ## Optional extra recordings (for the report's comparisons, if you have time)
 
 | Recording | What it tests |
