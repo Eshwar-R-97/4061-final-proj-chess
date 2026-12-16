@@ -297,6 +297,36 @@ folder as real results; if you log a dry run, put **SIMULATED** in the title.
   the planned error or a tracker error. Per-move (oracle) accuracy and the baseline: eval_tracking
   on `successful`, running.
 
+### 2026-12-16: MAIN RESULT: full real game, per-move accuracy and the baseline
+- **Command:** `python -m scripts.eval_tracking data/capture/videos/successful.mp4 --with-model`
+  (14 min on the laptop); output in results/tracking/successful/ (eval_summary.md, eval_moves.csv)
+- **Commit:** 185cbd1
+- **Data:** our recording `successful` (10:40, the whole scripted game, 74 plies, stand-ins as in
+  RECORDING.md); truth data/game/moves.csv
+- **Result:**
+
+  | variant | per-move (oracle) | 95% CI | correct before first error (free run) | captures | castling | en passant | promotion | quiet |
+  |---|---|---|---|---|---|---|---|---|
+  | ours + hand check (auto filter: CLAHE) | **73/74 (98.6%)** | 92.7–99.8% | **70** | 16/16 | 2/2 | 1/1 | 1/1 | 53/54 |
+  | ours, motion only | 73/74 | 92.7–99.8% | 70 | 16/16 | 2/2 | 1/1 | 1/1 | 53/54 |
+  | ours, no contrast filter | 72/74 | 90.7–99.3% | 45 | 16/16 | 2/2 | 1/1 | 1/1 | 52/54 |
+  | tracker with the recent model's evidence | 3/74 (4.1%) | 1.4–11.3% | 0 | 0/16 | 0/2 | 0/1 | 0/1 | 3/54 |
+  | recent model alone, per quiet frame | 0/63 boards exact; 39.8% of squares, 8.1% of occupied squares (stand-ins excluded) | | | | | | | |
+
+  Paired (McNemar, same plies): ours vs the recent model's evidence p = 1.7e-21 (70 plies right
+  only with ours, 0 only with the model). Hand check vs motion only: identical (p = 1). Filter vs no
+  filter: 73 vs 72 per move (p = 1), but the free run lasts 70 plies with the filter and 45
+  without (one extra early error, after which the free run is off the script).
+  The one miss: ply 71, 36. Re7+ read as 36. Rh6 (e6h6) at 10:24.
+- **Meaning:** following the game with rules plus square-level evidence works on real video of
+  our set: 98.6% of moves, every capture, both castles, en passant and the promotion. The recent
+  end-to-end model, given the same frames, the same rules and the same matcher, gets 4%: its
+  per-square predictions on our pieces are too wrong for the legal-move constraint to rescue.
+  On this video the hand detector changed nothing (motion alone already caught the hands; a
+  harder test is the fast-play/lingering-hand takes). The automatic contrast filter's per-move
+  benefit is not significant (one ply), but it avoided the error that cut the no-filter free run
+  to 45 plies. One full game: the CIs are wide.
+
 ---
 
 ## Humans
