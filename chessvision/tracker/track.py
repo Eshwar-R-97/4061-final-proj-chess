@@ -113,7 +113,8 @@ class TrackResult:
                            "timeline_fields": ["t", "motion", "hands_in_view", "hand_over_board", "still"],
                            "timeline": self.timeline,
                            "final_fen": self.final_fen, "moves": [asdict(m) for m in self.moves],
-                           "events": [asdict(e) for e in self.events]}, indent=1)
+                           "events": [asdict(e) for e in self.events]}, indent=1,
+                          default=lambda o: o.item() if hasattr(o, "item") else str(o))
 
 
 class ModelEvidence:
@@ -268,12 +269,12 @@ def track(video: str, settings: Settings | None = None, *, truth: list[str] | No
         # or shadow resting on the board leaves changes no legal move explains). After
         # `patience` inconsistent quiet moments in a row, accept the best reading anyway
         # (a nudged piece should not stall the game).
-        consistent = dec.residual == 0 or (dec.residual == 1 and dec.margin >= 10)
+        consistent = bool(dec.residual == 0 or (dec.residual == 1 and dec.margin >= 10))
         waited = waited + 1 if dec.moves and not consistent else 0
         accept = bool(dec.moves) and (consistent or waited >= st.patience)
         res.events.append(Event(fr.t, fr.index, [m.uci() for m in dec.moves], round(float(dec.gain), 2),
                                 round(float(dec.margin), 2), round(float(p_change.max()), 3),
-                                int((p_change > 0.5).sum()), dec.residual, accept))
+                                int((p_change > 0.5).sum()), int(dec.residual), bool(accept)))
         if not accept:
             if dec.moves:
                 continue                                        # wait for a cleaner quiet moment

@@ -17,6 +17,11 @@ results/viewer/index.html, which opens in the browser:
 Keys: space play/pause, ← → previous/next move, [ ] slower/faster.
 
 Videos without corners are skipped (listed); --calibrate opens the corner-clicking window for each.
+
+--serve runs it as a local web page (http://localhost:8765) instead of a file. Then the page can
+also *edit the corners*: press "Edit corners", drag a1/h1/h8/a8 onto the outer corners of the
+8×8 grid (the drawn grid follows), optionally "Snap to grid" (automatic refinement), then
+"Save & retrack" (writes <video>.corners.json and tracks that video again).
 A video that starts mid-game needs a sidecar <video>.start.json: {"start_ply": 20, "start": 0}.
 """
 import argparse
@@ -32,12 +37,13 @@ import chess
 from chessvision.contract import GameState
 from chessvision.engine import analyze
 from chessvision.tracker import Settings, track
-from chessvision.tracker.geometry import corners_path
+from chessvision.tracker.geometry import corners_path, load_corners, refine_corners, save_corners
 from chessvision.tracker.testgame import fen_after, rows
-from chessvision.tracker.video import video_info
+from chessvision.tracker.video import read_frame, video_info
 from scripts.check_game import check
 
 OUT = Path("results/viewer/index.html")
+ADVICE_CACHE = Path("results/viewer/advice_cache.json")
 TEMPLATE = Path(__file__).with_name("viewer_template.html")
 
 
@@ -113,7 +119,120 @@ def video_entry(video: Path, args, hands, cache: dict) -> dict:
             "events": [{"t": e["t"], "accepted": e["accepted"], "residual": e["residual"],
                         "n_changed": e["n_changed"], "decision": e["decision"]} for e in tr["events"]],
             "check_lines": saved["check_lines"], "end_mismatch": tr.get("end_mismatch", []),
+            "path": str(video), "corners": load_corners(str(video)).tolist(),
+            "frame_w": info["width"], "frame_h": info["height"], "fps": info["fps"],
+            "enhance": tr.get("enhance"), "enhance_scores": tr.get("enhance_scores", {}),
             "start_mismatch": tr.get("start_mismatch", [])}
+
+
+def build(videos: list[Path], args, hands, cache: dict, retrack: set[str] = frozenset()) -> int:
+    entries = []
+    for v in videos:
+        print(f"{v.name}", flush=True)
+        a = argparse.Namespace(**{**vars(args), "retrack": args.retrack or v.name in retrack})
+        entries.append(video_entry(v, a, hands, cache))
+    ADVICE_CACHE.parent.mkdir(parents=True, exist_ok=True)
+    ADVICE_CACHE.write_text(json.dumps(cache))
+    script = [{"ply": int(r["ply"]), "san": r["san"], "uci": r["uci"], "fen": r["fen_after"]} for r in rows()]
+    data = {"videos": entries, "script": script, "script_start_fen": chess.STARTING_FEN}
+    html = TEMPLATE.read_text().replace("__DATA__", json.dumps(data).replace("</", "<\\/"))
+    OUT.parent.mkdir(parents=True, exist_ok=True)
+    OUT.write_text(html)
+    print(f"wrote {OUT} ({len(entries)} video(s))")
+    return len(entries)
+
+
+def serve(videos: list[Path], args, hands, cache: dict) -> None:
+    """Serve the repository folder (so the page's relative video paths work), with HTTP range
+    requests (browsers need them to seek in video) and two endpoints for the corner editor."""
+    import http.server
+    import re
+    import threading
+    import numpy as np
+
+    root = Path.cwd().resolve()
+    lock = threading.Lock()
+
+    class Handler(http.server.SimpleHTTPRequestHandler):
+        def __init__(self, *a, **k):
+            super().__init__(*a, directory=str(root), **k)
+
+        def log_message(self, *a):
+            pass
+
+        def send_head(self):                                   # add Range support
+            rng = self.headers.get("Range")
+            path = Path(self.translate_path(self.path))
+            if not rng or not path.is_file():
+                return super().send_head()
+            m = re.match(r"bytes=(\d*)-(\d*)", rng)
+            size = path.stat().st_size
+            start = int(m.group(1)) if m and m.group(1) else 0
+            end = int(m.group(2)) if m and m.group(2) else size - 1
+            end = min(end, size - 1)
+            f = open(path, "rb")
+            f.seek(start)
+            self.send_response(206)
+            self.send_header("Content-Type", self.guess_type(str(path)))
+            self.send_header("Accept-Ranges", "bytes")
+            self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+            self.send_header("Content-Length", str(end - start + 1))
+            self.end_headers()
+            self._range_left = end - start + 1
+            return f
+
+        def copyfile(self, source, outputfile):
+            left = getattr(self, "_range_left", None)
+            if left is None:
+                return super().copyfile(source, outputfile)
+            while left > 0:
+                buf = source.read(min(1 << 16, left))
+                if not buf:
+                    break
+                try:
+                    outputfile.write(buf)
+                except (BrokenPipeError, ConnectionResetError):
+                    break
+                left -= len(buf)
+
+        def _json(self, code: int, obj) -> None:
+            body = json.dumps(obj).encode()
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+
+        def do_POST(self):
+            req = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))) or b"{}")
+            video = next((v for v in videos if v.name == req.get("video")), None)
+            if video is None:
+                return self._json(404, {"error": "unknown video"})
+            corners = np.array(req.get("corners", []), dtype=np.float32).reshape(-1, 2)
+            frame = int(req.get("frame", 0))
+            try:
+                if self.path == "/api/snap":
+                    img = read_frame(str(video), frame)
+                    return self._json(200, {"corners": refine_corners(img, corners).tolist()})
+                if self.path == "/api/save":
+                    with lock:
+                        save_corners(str(video), corners, frame)
+                        print(f"saved corners for {video.name}; retracking ...", flush=True)
+                        build(videos, args, hands, cache, retrack={video.name})
+                    return self._json(200, {"ok": True})
+            except Exception as e:                             # report to the page, keep serving
+                return self._json(500, {"error": f"{type(e).__name__}: {e}"})
+            return self._json(404, {"error": "unknown endpoint"})
+
+    url = f"http://localhost:{args.port}/{OUT.as_posix()}"
+    httpd = http.server.ThreadingHTTPServer(("127.0.0.1", args.port), Handler)
+    print(f"serving {url}  (Ctrl-C to stop)", flush=True)
+    if not args.no_open:
+        webbrowser.open(url)
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        pass
 
 
 def main() -> int:
@@ -122,6 +241,8 @@ def main() -> int:
     ap.add_argument("--retrack", action="store_true", help="track again even if cached")
     ap.add_argument("--depth", type=int, default=10, help="Stockfish depth per position")
     ap.add_argument("--calibrate", action="store_true", help="click corners for videos that have none")
+    ap.add_argument("--serve", action="store_true", help="serve on localhost (enables the corner editor)")
+    ap.add_argument("--port", type=int, default=8765)
     ap.add_argument("--no-open", action="store_true", help="do not open the browser")
     args = ap.parse_args()
 
@@ -143,18 +264,12 @@ def main() -> int:
         return 1
 
     from chessvision.tracker.hands import HandDetector
-    hands, cache, entries = HandDetector(), {}, []
-    for v in ready:
-        print(f"{v.name}", flush=True)
-        entries.append(video_entry(v, args, hands, cache))
-
-    script = [{"ply": int(r["ply"]), "san": r["san"], "uci": r["uci"], "fen": r["fen_after"]} for r in rows()]
-    data = {"videos": entries, "script": script, "script_start_fen": chess.STARTING_FEN}
-    html = TEMPLATE.read_text().replace("__DATA__", json.dumps(data).replace("</", "<\\/"))
-    OUT.parent.mkdir(parents=True, exist_ok=True)
-    OUT.write_text(html)
-    print(f"wrote {OUT} ({len(entries)} video(s))")
-    if not args.no_open:
+    hands = HandDetector()
+    cache = json.loads(ADVICE_CACHE.read_text()) if ADVICE_CACHE.exists() else {}
+    build(ready, args, hands, cache)
+    if args.serve:
+        serve(ready, args, hands, cache)
+    elif not args.no_open:
         webbrowser.open(OUT.resolve().as_uri())
     return 0
 

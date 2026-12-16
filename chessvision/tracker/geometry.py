@@ -70,3 +70,39 @@ def board_polygon(corners: np.ndarray, grow: float = 0.0) -> np.ndarray:
 def is_light(i: int) -> bool:
     r, c = divmod(i, 8)
     return (r + c) % 2 == 0          # a8 (r=0, c=0) is a light square
+
+
+def grid_score(gray: np.ndarray, corners: np.ndarray) -> float:
+    """How well the 8×8 grid predicted by `corners` lies on the square edges of `gray`: the mean
+    edge strength across the predicted grid lines, measured where the board is empty in a game's
+    early moves (ranks 3–6, plus the rank lines bordering them)."""
+    top = warp(gray, homography(corners), WARP).astype(np.float32)
+    gx = np.abs(cv2.Sobel(top, cv2.CV_32F, 1, 0, ksize=3))
+    gy = np.abs(cv2.Sobel(top, cv2.CV_32F, 0, 1, ksize=3))
+    s = WARP // 8
+    v = [gx[2 * s:6 * s, k * s - 1:k * s + 2].mean() for k in range(1, 8)]
+    h = [gy[k * s - 1:k * s + 2, 4:WARP - 4].mean() for k in range(2, 7)]
+    return float(np.mean(v) + np.mean(h))
+
+
+def refine_corners(image: np.ndarray, corners, radius: int = 16, steps=(8, 4, 2, 1)) -> np.ndarray:
+    """Nudge roughly clicked corners onto the board's grid: coordinate ascent on `grid_score`,
+    moving one corner coordinate at a time by shrinking steps, never more than `radius` px."""
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY) if image.ndim == 3 else image
+    start = np.array(corners, dtype=np.float32)
+    best, best_s = start.copy(), grid_score(gray, start)
+    for step in steps:
+        improved = True
+        while improved:
+            improved = False
+            for i in range(4):
+                for j in range(2):
+                    for d in (-step, step):
+                        c = best.copy()
+                        c[i, j] += d
+                        if abs(c[i, j] - start[i, j]) > radius:
+                            continue
+                        sc = grid_score(gray, c)
+                        if sc > best_s + 1e-6:
+                            best, best_s, improved = c, sc, True
+    return best

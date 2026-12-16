@@ -73,6 +73,62 @@ no training, any chess set. The recent method stays as the baseline on the same 
   the tracker's legality constraints; fine-tune the recognition model on frames the tracker
   labels automatically (self-labelling from video).
 
+## Struggles and how we handled them (for 4.4 failures and 4.6 reflection)
+
+Each entry: what went wrong, the evidence, what we did. "Open" = still to be measured on the
+real recordings.
+
+1. **The recent model does not transfer to our chess set.** 0/25 boards, 6–11% of occupied
+   squares (results.md, 2026-12-15) against 94.1% of squares on ChessReD. Zoom-out, grayscale,
+   contrast boosts and recolouring our brown pieces/board towards ChessReD's look did not fix it
+   (best ~30% of occupied squares). → Changed the project from single-photo recognition to
+   following a game from video; the model stays as the baseline.
+2. **Our set is incomplete** (missing a White rook, a Black rook and a Black pawn, and no spare
+   queen for the promotion). → Stand-ins. The 30 photo positions were chosen to be playable
+   with the set. For the tracker a stand-in only has to be the right *colour*: a light stand-in
+   for the dark d7 pawn would have broken the start position and the 7.cxd5 capture, so it was
+   replaced by a dark one. The promotion uses any white piece (a knight) as the queen; changing
+   the scripted move to a knight promotion would have *created* an error, because the tracker
+   cannot tell promotion pieces apart and assumes a queen. The baseline model cannot recognise a
+   bottle cap or coin as a rook, so stand-in squares are left out of its score.
+3. **Synthetic testing found real bugs before any recording.** Mean frame difference counted
+   sensor noise as motion (→ 99th percentile after removing the median). A hand pausing over the
+   board was accepted as a finished move and left a stale reference (→ consistency check +
+   reference refresh + the hand detector). Two moves without a pause that change only two
+   squares (7.cxd5 exd5) were missed (→ pair search on ≥ 2 changed squares).
+4. **Some move pairs are indistinguishable from the end states.** 16...f5 17.exf6 e.p. played
+   without a pause looks exactly like 16...f6 17.exf6: same final position. No fix exists from end
+   states alone; the board is right afterwards. Worth a sentence as a fundamental limit.
+5. **Pale pieces on light squares.** Our cream pieces are close in colour to the light squares
+   (noticed on the recordings). On synthetic boards with pale pieces, the change detector missed
+   a pawn moving c2→c4 (light to light): the mean colour difference stayed under its threshold
+   and the free run failed at move 2. → Change is now measured as the *fraction of pixels* that
+   changed noticeably (after removing the board-wide brightness change), which does not depend
+   on how dark the piece is: the moderate low-contrast video went from failing at move 2 to 40/40;
+   normal videos unchanged. A contrast filter (CLAHE) for the empty/white/black decision is
+   chosen automatically per video from the start position (leave-one-out separability: 3.6 →
+   9.0 on the pale boards) but did not change tracking accuracy on synthetic video; whether it
+   helps on real pieces is measured by the "no filter" ablation. Limit: when a piece differs
+   from its square by less than camera noise (our two most extreme synthetic levels), moves
+   between same-coloured squares are still missed. Open.
+6. **Real recordings differ from the plan.** The phone recorded portrait HEVC .mov with the
+   board sideways in the frame (a-file at the bottom, White on the right) and a chair leg in the
+   lower half; the board shifted between takes. → .mov→.mp4 conversion script; calibration by
+   corner order handles any rotation; per-video corners, found automatically by searching for
+   the grid and refined by maximising edge strength along the predicted grid lines (checked
+   visually for all 7 takes). A manual corner editor in the viewer for corrections.
+7. **Takes can go wrong part-way.** → Resume from any position (--start-ply) and a script check
+   that reports the first deviation, an incomplete take, or a change no legal move explains
+   (tested on synthetic wrong/illegal/incomplete takes). Deliberately wrong takes were recorded
+   (Short/long/longest_error_*) to measure this on real video. Open.
+8. **Tall pieces lean in an overhead view.** Away from the image centre, piece tops fall into the
+   neighbouring square (visible in the warped boards, especially ranks 1–2 and 7–8). Only the
+   centre 60% of each square is used; whether this causes errors on the back ranks is open.
+9. **A shiny stand-in.** The a1 stand-in is a gold coin; reflections could read as change. Open.
+10. **Lighting/shadows**: pieces cast long shadows across neighbouring squares (side light). The
+   change detector compares against the last accepted board, so a static shadow is harmless, but
+   a moving arm's shadow is not; the hand detector does not see shadows. Open.
+
 ## Figures planned
 1. Photo study: example photos (3 angles) + the model's wrong boards (fig1 from make_figures).
 2. System diagram.
