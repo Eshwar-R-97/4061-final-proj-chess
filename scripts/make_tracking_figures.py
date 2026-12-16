@@ -24,6 +24,7 @@ import numpy as np
 from matplotlib.patches import FancyBboxPatch
 
 from chessvision.tracker import Settings, track
+from chessvision.tracker.testgame import add_start_args, start_from_args
 
 TRUTH = "data/game/moves.csv"
 VARIANT_COLOURS = {"ours+hands": "#257de0", "ours": "#f47230", "model": "#00b894",
@@ -105,9 +106,10 @@ def changed_squares(fen: str, moves: list[str]) -> list[str]:
     return [chess.square_name(s) for s in chess.SQUARES if kind(before[s]) != kind(b.piece_at(s))]
 
 
-def fig_evidence(video: str, plies: list[int], out: Path, settings: Settings, synthetic: bool) -> None:
-    truth = [r["uci"] for r in csv.DictReader(open(TRUTH))]
-    res = track(video, settings, truth=truth, keep_evidence=True)
+def fig_evidence(video: str, plies: list[int], out: Path, settings: Settings, synthetic: bool,
+                 start_ply: int = 0, start_fen: str = chess.STARTING_FEN) -> None:
+    truth = [r["uci"] for r in csv.DictReader(open(TRUTH))][start_ply:]
+    res = track(video, settings, truth=truth, keep_evidence=True, start_fen=start_fen)
     rows = [e for e in res.evidence if any(e["ply"] <= p < e["ply"] + len(e["moves"]) for p in plies)]
     if not rows:
         print("no evidence for the requested plies", file=sys.stderr)
@@ -195,13 +197,16 @@ def main() -> int:
     ap.add_argument("--no-hands", action="store_true")
     ap.add_argument("--synthetic", action="store_true")
     ap.add_argument("--out")
+    add_start_args(ap, fen=False)
     args = ap.parse_args()
     eval_dir = Path(args.eval_dir or f"results/tracking/{Path(args.video).stem}")
     out = Path(args.out or eval_dir / "figures")
     out.mkdir(parents=True, exist_ok=True)
     synthetic = args.synthetic or "synth" in Path(args.video).name
     fig_system(out)
-    fig_evidence(args.video, args.plies, out, Settings(use_hands=not args.no_hands), synthetic)
+    st = Settings(use_hands=not args.no_hands)
+    start_fen = start_from_args(args, st)
+    fig_evidence(args.video, args.plies, out, st, synthetic, args.start_ply, start_fen)
     fig_comparison(eval_dir, out, synthetic)
     print(f"wrote figures to {out}/")
     return 0

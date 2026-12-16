@@ -61,6 +61,7 @@ class StateModel:
         self.var_floor = var_floor
         self.momentum = momentum
         self.fitted = False
+        self.seen = np.zeros((3, 2), dtype=bool)
 
     def fit(self, feats: np.ndarray, states: np.ndarray, blend: float = 1.0) -> None:
         for s in range(3):
@@ -68,12 +69,19 @@ class StateModel:
                 m = (states == s) & (LIGHT == light)
                 if m.sum() < 2:
                     continue
+                self.seen[s, c] = True
                 mu, var = feats[m].mean(0), feats[m].var(0) + self.var_floor
                 if not self.fitted or blend >= 1.0:
                     self.mu[s, c], self.var[s, c] = mu, var
                 else:
                     self.mu[s, c] = (1 - blend) * self.mu[s, c] + blend * mu
                     self.var[s, c] = (1 - blend) * self.var[s, c] + blend * var
+        # A mid-game start can have < 2 examples of e.g. white pieces on dark squares: borrow
+        # that prototype from the same state on the other square colour until one is seen.
+        for s in range(3):
+            for c in range(2):
+                if not self.seen[s, c] and self.seen[s, 1 - c]:
+                    self.mu[s, c], self.var[s, c] = self.mu[s, 1 - c], self.var[s, 1 - c] * 2
         self.fitted = True
 
     def update(self, feats: np.ndarray, states: np.ndarray) -> None:

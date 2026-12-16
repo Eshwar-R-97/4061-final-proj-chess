@@ -32,8 +32,9 @@ def draw_board(board: chess.Board, size: int = 512, rng=None) -> np.ndarray:
 
 def make_video(path: str, moves: list[str], *, fps: int = 8, quiet_frames: int = 12,
                move_frames: int = 6, size=(960, 720), seed: int = 0,
-               corners=((250, 640), (760, 610), (690, 120), (300, 140)), no_pause_after=()) -> np.ndarray:
-    """Write a video of `moves` (UCI) from the starting position; return the corners used
+               corners=((250, 640), (760, 610), (690, 120), (300, 140)), no_pause_after=(),
+               start_fen: str = chess.STARTING_FEN) -> np.ndarray:
+    """Write a video of `moves` (UCI) from `start_fen` (default: the starting position); return the corners used
     (a1, h1, h8, a8 in frame pixels) and save them next to the video. Plies listed in
     `no_pause_after` are followed straight away by the next move (two moves, one quiet moment)."""
     rng = np.random.default_rng(seed)
@@ -42,7 +43,7 @@ def make_video(path: str, moves: list[str], *, fps: int = 8, quiet_frames: int =
     src = np.array([[0, 512], [512, 512], [512, 0], [0, 0]], dtype=np.float32)
     Hinv = cv2.getPerspectiveTransform(src, corners)
     out = cv2.VideoWriter(path, cv2.VideoWriter_fourcc(*"mp4v"), fps, (w, h))
-    board = chess.Board()
+    board = chess.Board(start_fen)
 
     def frame(b: chess.Board, hand_at=None) -> np.ndarray:
         bg = np.full((h, w, 3), (170, 175, 180), np.uint8)

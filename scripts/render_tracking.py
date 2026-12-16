@@ -80,11 +80,12 @@ def main() -> int:
     corners = load_corners(args.video) * scale_for(args.video, 1280)
 
     writer, cache = None, {}
-    for fr in frames(args.video, args.fps, 1280):
+    start_fen = tr.get("start_fen", chess.STARTING_FEN)
+    for fr in frames(args.video, args.fps, 1280, args.start):
         if fr.t < args.start or (args.end and fr.t > args.end):
             continue
         done = [m for m in moves if m["t"] <= fr.t]
-        board = chess.Board()
+        board = chess.Board(start_fen)
         for m in done:
             board.push_uci(m["uci"])
         last = done[-1] if done else None

@@ -2,6 +2,11 @@
 
   python -m scripts.track_game data/game/videos/overhead.mov [--no-hands] [--depth 12]
         [--evidence squares|model] [--tilt] [--out results/tracking/overhead]
+        [--start-ply N | --fen FEN] [--start SEC] [--end SEC]
+
+Restarting mid-game (e.g. the recording stopped after move 10 and you started a new video with the
+position after 10...Bb7 on the board): track the new video with --start-ply 20. The tracker
+learns the square appearance from whatever position it starts from.
 
 Needs <video>.corners.json (scripts.calibrate_video). Writes <out>/track.json (every move and
 every quiet moment), <out>/game.pgn, and prints each move with Stockfish's best reply.
@@ -15,6 +20,7 @@ import chess
 from chessvision.contract import GameState
 from chessvision.engine import analyze
 from chessvision.tracker import Settings, track
+from chessvision.tracker.testgame import add_start_args, describe, start_from_args
 
 
 def fmt_score(score: dict | None) -> str:
@@ -46,17 +52,23 @@ def main() -> int:
     ap.add_argument("--tilt", action="store_true", help="camera tilted from White's side")
     ap.add_argument("--depth", type=int, default=12, help="Stockfish depth for the advice (0 = none)")
     ap.add_argument("--out")
+    add_start_args(ap)
     args = ap.parse_args()
 
     out = Path(args.out or f"results/tracking/{Path(args.video).stem}")
     out.mkdir(parents=True, exist_ok=True)
-    res = track(args.video, settings_from(args), progress=True)
+    st = settings_from(args)
+    start_fen = start_from_args(args, st)
+    if start_fen != chess.STARTING_FEN:
+        print("starting from " + (describe(args.start_ply) if args.start_ply else start_fen)
+              + (f", {args.start:.1f} s into the video" if args.start else ""))
+    res = track(args.video, st, start_fen=start_fen, progress=True)
     (out / "track.json").write_text(res.to_json())
     (out / "game.pgn").write_text(res.pgn() + "\n")
 
     if args.depth:
         print("\nStockfish advice after each move:")
-        board = chess.Board()
+        board = chess.Board(start_fen)
         for m in res.moves:
             board.push_uci(m.uci)
             a = analyze(board.board_fen(), state_of(board), depth=args.depth)

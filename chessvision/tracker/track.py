@@ -40,6 +40,8 @@ class Settings:
     two_ply: bool = True
     patience: int = 3              # quiet moments to wait for a consistent reading before accepting
     max_side: int = 1280
+    start_sec: float = 0.0         # skip the video before this time (e.g. restart mid-game)
+    end_sec: float = 0.0           # stop here (0 = end of video)
 
 
 @dataclass
@@ -77,12 +79,17 @@ class TrackResult:
     events: list[Event] = field(default_factory=list)
     final_fen: str = ""
     start_t: float | None = None
+    start_fen: str = chess.STARTING_FEN
+    start_mismatch: list[str] = field(default_factory=list)   # squares unlike the start position
     evidence: list = field(default_factory=list, repr=False)
 
     def pgn(self) -> str:
+        board = chess.Board(self.start_fen)
         g = chess.pgn.Game()
+        if self.start_fen != chess.STARTING_FEN:
+            g.setup(board)
         g.headers["Event"] = f"Tracked from {Path(self.video).name}"
-        node, board = g, chess.Board()
+        node = g
         for m in self.moves:
             mv = chess.Move.from_uci(m.uci)
             if mv not in board.legal_moves:
@@ -93,6 +100,7 @@ class TrackResult:
 
     def to_json(self) -> str:
         return json.dumps({"video": self.video, "settings": self.settings, "start_t": self.start_t,
+                           "start_fen": self.start_fen, "start_mismatch": self.start_mismatch,
                            "final_fen": self.final_fen, "moves": [asdict(m) for m in self.moves],
                            "events": [asdict(e) for e in self.events]}, indent=1)
 
@@ -166,7 +174,8 @@ def track(video: str, settings: Settings | None = None, *, truth: list[str] | No
 
     board = chess.Board(start_fen)
     truth_board = chess.Board(start_fen)
-    res = TrackResult(video=str(video), settings=asdict(st))
+    ply0 = 2 * (board.fullmove_number - 1) + (0 if board.turn == chess.WHITE else 1)   # plies before start
+    res = TrackResult(video=str(video), settings=asdict(st), start_fen=start_fen)
     prev_small = None
     quiet_needed = max(1, round(st.quiet_sec * st.sample_fps))
     quiet_run, evaluated = 0, False
@@ -176,7 +185,9 @@ def track(video: str, settings: Settings | None = None, *, truth: list[str] | No
     waited = 0
     last_squares: set[int] = set()
 
-    for fr in frames(video, st.sample_fps, st.max_side):
+    for fr in frames(video, st.sample_fps, st.max_side, st.start_sec):
+        if st.end_sec and fr.t > st.end_sec:
+            break
         small = cv2.cvtColor(warp(fr.image, H_motion, 128), cv2.COLOR_BGR2GRAY).astype(np.float32)
         motion = motion_score(small, prev_small) if prev_small is not None else 0.0
         prev_small = small
@@ -197,9 +208,20 @@ def track(video: str, settings: Settings | None = None, *, truth: list[str] | No
         p13 = mev.probs(img) if mev is not None else None
 
         if ref_patches is None:                                 # starting position
-            model.fit(feats, states_of(board))
+            start_states = states_of(board)
+            model.fit(feats, start_states)
             ref_patches, ref_probs, ref_warp = patches, p13, wb
             res.start_t = fr.t
+            # Squares that do not look like the position we were told is on the board: a wrong
+            # --start-ply/--fen, a wrong --start time, or a piece still in a hand.
+            seen = model.log_probs(feats).argmax(1)
+            res.start_mismatch = [chess.square_name(chess.square(i % 8, 7 - i // 8))
+                                  for i in np.flatnonzero(seen != start_states)]
+            if progress:
+                print(f"{fr.t:7.1f}s  start position fitted", flush=True)
+                if len(res.start_mismatch) > 2:
+                    print(f"  WARNING: {len(res.start_mismatch)} squares do not look like the start position "
+                          f"({' '.join(res.start_mismatch)}). Check --start-ply/--fen and --start.", flush=True)
             continue
 
         if mev is not None:
@@ -233,12 +255,12 @@ def track(video: str, settings: Settings | None = None, *, truth: list[str] | No
 
         before_states = states_of(board)
         if keep_evidence:
-            res.evidence.append({"ply": len(res.moves) + 1, "t": fr.t, "moves": [m.uci() for m in dec.moves],
+            res.evidence.append({"ply": ply0 + len(res.moves) + 1, "t": fr.t, "moves": [m.uci() for m in dec.moves],
                                  "fen_before": board.fen(), "reference": ref_warp, "current": wb,
                                  "p_change": p_change.copy(), "p_state": np.exp(log_state),
                                  "second": [m.uci() for m in dec.second], "margin": float(dec.margin)})
         for k, mv in enumerate(dec.moves):
-            rec = MoveRecord(len(res.moves) + 1, mv.uci(), board.san(mv), fr.t, fr.index,
+            rec = MoveRecord(ply0 + len(res.moves) + 1, mv.uci(), board.san(mv), fr.t, fr.index,
                              round(float(dec.gain), 2), round(float(dec.margin), 2), len(dec.moves))
             if truth is not None:
                 rec.truth_uci = truth[t_ply] if t_ply < len(truth) else None

@@ -37,11 +37,14 @@ def read_frame(path: str, index: int = 0) -> np.ndarray:
     return img
 
 
-def frames(path: str, sample_fps: float = 8.0, max_side: int = 1280) -> Iterator[Frame]:
-    """Yield frames at about `sample_fps`, downscaled so the longer side is <= max_side."""
+def frames(path: str, sample_fps: float = 8.0, max_side: int = 1280, start_sec: float = 0.0) -> Iterator[Frame]:
+    """Yield frames at about `sample_fps`, downscaled so the longer side is <= max_side,
+    starting `start_sec` seconds into the video (times stay relative to the video start)."""
     p = Path(path)
     if p.is_dir():
         for i, f in enumerate(sorted(x for x in p.iterdir() if x.suffix.lower() in (".jpg", ".png"))):
+            if i / sample_fps < start_sec:
+                continue
             yield Frame(i, i / sample_fps, _shrink(cv2.imread(str(f)), max_side))
         return
     cap = cv2.VideoCapture(str(p))
@@ -50,6 +53,9 @@ def frames(path: str, sample_fps: float = 8.0, max_side: int = 1280) -> Iterator
     fps = cap.get(cv2.CAP_PROP_FPS) or 30.0
     step = max(1, round(fps / sample_fps))
     i = 0
+    if start_sec > 0:
+        i = int(round(start_sec * fps / step)) * step
+        cap.set(cv2.CAP_PROP_POS_FRAMES, i)
     while True:
         if i % step == 0:
             ok, img = cap.read()

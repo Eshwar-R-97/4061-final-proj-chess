@@ -79,3 +79,51 @@ def test_tracks_synthetic_video(synth_video):
 def test_oracle_mode_marks_correct(synth_video):
     res = track(synth_video, Settings(use_hands=False), truth=GAME)
     assert all(m.correct for m in res.moves) and len(res.moves) == 24
+
+
+# ---- starting part-way through a game (a restarted recording) ----
+
+def test_test_game_positions():
+    from chessvision.tracker.testgame import describe, fen_after
+    assert fen_after(0) == chess.STARTING_FEN
+    b = chess.Board()
+    for u in GAME[:20]:
+        b.push_uci(u)
+    assert fen_after(20) == b.fen()
+    assert describe(20).startswith("after 10...") and "White to move" in describe(20)
+
+
+@pytest.fixture(scope="module")
+def mid_video(tmp_path_factory):
+    from chessvision.tracker.testgame import fen_after
+    path = str(tmp_path_factory.mktemp("v") / "mid.mp4")
+    make_video(path, GAME[20:30], start_fen=fen_after(20), seed=3)
+    return path
+
+
+def test_tracks_from_mid_game(mid_video):
+    import io
+    import chess.pgn
+    from chessvision.tracker.testgame import fen_after
+    res = track(mid_video, Settings(use_hands=False), start_fen=fen_after(20))
+    assert [m.uci for m in res.moves] == GAME[20:30]
+    assert [m.ply for m in res.moves] == list(range(21, 31))           # numbered as in the game
+    assert res.start_mismatch == []
+    game = chess.pgn.read_game(io.StringIO(res.pgn()))                   # PGN carries the start FEN
+    assert game.end().board().fen() == fen_after(30)
+
+
+def test_wrong_start_position_is_flagged(mid_video):
+    from chessvision.tracker.testgame import fen_after
+    res = track(mid_video, Settings(use_hands=False, end_sec=3), start_fen=fen_after(18))
+    assert len(res.start_mismatch) > 2
+
+
+def test_start_and_end_times(synth_video):
+    from chessvision.tracker.testgame import fen_after
+    full = track(synth_video, Settings(use_hands=False))
+    t = full.moves[11].t + 0.1                                          # just after ply 12 was read
+    tail = track(synth_video, Settings(use_hands=False, start_sec=t), start_fen=fen_after(12))
+    assert [m.uci for m in tail.moves] == GAME[12:24] and tail.start_t >= t
+    head = track(synth_video, Settings(use_hands=False, end_sec=t))
+    assert [m.uci for m in head.moves] == GAME[:12]
