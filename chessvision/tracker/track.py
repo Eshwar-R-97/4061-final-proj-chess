@@ -21,7 +21,7 @@ import chess.pgn
 import cv2
 import numpy as np
 
-from .evidence import SquareFeatures, StateModel, change_probs, change_scores, states_of
+from .evidence import ENHANCEMENTS, separability, SquareFeatures, StateModel, change_probs, change_scores, states_of
 from .geometry import WARP, board_polygon, homography, load_corners, warp
 from .matcher import decide
 from .video import frames, scale_for
@@ -43,6 +43,7 @@ class Settings:
     start_sec: float = 0.0         # skip the video before this time (e.g. restart mid-game)
     end_sec: float = 0.0           # stop here (0 = end of video)
     hands_every_frame: bool = False  # run the hand detector on moving frames too (for the timeline)
+    enhance: str = "auto"          # contrast filter for the state features: auto | none | clahe | clahe_strong
 
 
 @dataclass
@@ -85,6 +86,8 @@ class TrackResult:
     end_mismatch: list[str] = field(default_factory=list)     # squares unlike the tracked board at the end
     end_t: float | None = None
     timeline: list = field(default_factory=list, repr=False)  # per sampled frame, see track()
+    enhance: str = "none"                                      # contrast filter used
+    enhance_scores: dict = field(default_factory=dict)         # separability per filter (auto)
     evidence: list = field(default_factory=list, repr=False)
 
     def pgn(self) -> str:
@@ -105,6 +108,7 @@ class TrackResult:
     def to_json(self) -> str:
         return json.dumps({"video": self.video, "settings": self.settings, "start_t": self.start_t,
                            "start_fen": self.start_fen, "start_mismatch": self.start_mismatch,
+                           "enhance": self.enhance, "enhance_scores": self.enhance_scores,
                            "end_mismatch": self.end_mismatch, "end_t": self.end_t,
                            "timeline_fields": ["t", "motion", "hands_in_view", "hand_over_board", "still"],
                            "timeline": self.timeline,
@@ -221,6 +225,21 @@ def track(video: str, settings: Settings | None = None, *, truth: list[str] | No
 
         if ref_patches is None:                                 # starting position
             start_states = states_of(board)
+            if st.enhance == "auto":
+                # Pick the contrast filter that best separates empty / white / black on this
+                # video's start position (labels known), e.g. light pieces on light squares.
+                # Only the start frame is used, never the moves being evaluated.
+                for kind in ENHANCEMENTS:
+                    f = SquareFeatures(st.roi_inner, st.roi_shift, kind)(wb)[0]
+                    res.enhance_scores[kind] = round(separability(f, start_states), 2)
+                best = max(res.enhance_scores, key=res.enhance_scores.get)
+                # a filter must beat no filter clearly to be used
+                res.enhance = best if res.enhance_scores[best] >= res.enhance_scores["none"] + 0.5 else "none"
+            else:
+                res.enhance = st.enhance
+            if res.enhance != "none":
+                feats_fn = SquareFeatures(st.roi_inner, st.roi_shift, res.enhance)
+                feats, patches = feats_fn(wb)
             model.fit(feats, start_states)
             ref_patches, ref_probs, ref_warp = patches, p13, wb
             res.start_t = fr.t
@@ -230,7 +249,9 @@ def track(video: str, settings: Settings | None = None, *, truth: list[str] | No
             res.start_mismatch = [chess.square_name(chess.square(i % 8, 7 - i // 8))
                                   for i in np.flatnonzero(seen != start_states)]
             if progress:
-                print(f"{fr.t:7.1f}s  start position fitted", flush=True)
+                filt = f", contrast filter {res.enhance}" + (f" (separability {res.enhance_scores})"
+                                                             if res.enhance_scores else "")
+                print(f"{fr.t:7.1f}s  start position fitted{filt}", flush=True)
                 if len(res.start_mismatch) > 2:
                     print(f"  WARNING: {len(res.start_mismatch)} squares do not look like the start position "
                           f"({' '.join(res.start_mismatch)}). Check --start-ply/--fen and --start.", flush=True)

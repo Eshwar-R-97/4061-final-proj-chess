@@ -6,7 +6,7 @@
 <style>
   :root {
     --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a66; --line: #e2e0da;
-    --light-sq: #efdcb6; --dark-sq: #b58863; --last: rgba(246, 214, 90, .75);
+    --light-sq: #e9d3a8; --dark-sq: #a9764f; --last: rgba(246, 214, 90, .75);
     --ok: #2e8b57; --bad: #d23a2a; --hand: #f08a24; --hand-soft: #f7c58f; --move-zone: #c9c7c0;
     --accent: #257de0;
   }
@@ -121,7 +121,8 @@ function placement(fen) {
 function sqXY(name) { return [name.charCodeAt(0) - 97, 8 - (+name[1])]; }
 
 function drawBoard(svg, fen, {last = null, arrow = null, diff = []} = {}) {
-  const S = 40, O = 10, P = placement(fen); let h = '';
+  const S = 40, O = 10, P = placement(fen);
+  let h = '<defs><filter id="lift" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx="0" dy="1" stdDeviation="1" flood-color="#000" flood-opacity=".45"/></filter></defs>';
   const hl = new Set(last ? [last.slice(0, 2), last.slice(2, 4)] : []);
   for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
     const name = String.fromCharCode(97 + c) + (8 - r), light = (r + c) % 2 === 0;
@@ -129,7 +130,7 @@ function drawBoard(svg, fen, {last = null, arrow = null, diff = []} = {}) {
     if (hl.has(name)) h += `<rect x="${O + c * S}" y="${r * S}" width="${S}" height="${S}" fill="var(--last)"/>`;
     const p = P[r][c];
     if (p) { const white = p === p.toUpperCase();
-      h += `<text class="pc" x="${O + c * S + S / 2}" y="${r * S + S / 2 + 1}" font-size="33" fill="${white ? '#fff' : '#1b1b1b'}" stroke="${white ? '#1b1b1b' : 'none'}" stroke-width="1.1" paint-order="stroke">${GLYPH[p.toLowerCase()]}</text>`; }
+      h += `<text class="pc" x="${O + c * S + S / 2}" y="${r * S + S / 2 + 1}" font-size="33" fill="${white ? '#fff' : '#1b1b1b'}" stroke="${white ? '#1b1b1b' : '#fff'}" stroke-width="${white ? 1.8 : 0.6}" paint-order="stroke" filter="url(#lift)">${GLYPH[p.toLowerCase()]}</text>`; }
   }
   for (const d of diff) { const [c, r] = sqXY(d);
     h += `<rect x="${O + c * S + 2}" y="${r * S + 2}" width="${S - 4}" height="${S - 4}" fill="none" stroke="var(--bad)" stroke-width="3"/>`; }

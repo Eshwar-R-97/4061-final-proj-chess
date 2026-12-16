@@ -27,9 +27,10 @@ from chessvision.tracker import Settings, track
 from chessvision.tracker.testgame import add_start_args, start_from_args
 
 TRUTH = "data/game/moves.csv"
-VARIANT_COLOURS = {"ours+hands": "#257de0", "ours": "#f47230", "model": "#00b894",
-                   "model alone (per frame)": "#f2a600"}
+VARIANT_COLOURS = {"ours+hands": "#257de0", "ours": "#f47230", "ours, no filter": "#ee7fac",
+                   "model": "#00b894", "model alone (per frame)": "#f2a600"}
 VARIANT_LABELS = {"ours+hands": "tracker + hand check", "ours": "tracker, motion only",
+                  "ours, no filter": "tracker, no contrast filter",
                   "model": "tracker with recent model's evidence", "model alone (per frame)": "recent model alone"}
 TEXT, MUTED = "#191919", "#666666"
 
@@ -147,7 +148,7 @@ def fig_comparison(eval_dir: Path, out: Path, synthetic: bool) -> None:
         print(f"{path} missing: run scripts.eval_tracking first", file=sys.stderr)
         return
     rows = list(csv.DictReader(open(path)))
-    tracked = [r for r in rows if r["variant"] in ("ours+hands", "ours", "model")]
+    tracked = [r for r in rows if r["variant"] in ("ours+hands", "ours", "ours, no filter", "model")]
     types = sorted(k[5:] for k in rows[0] if k.startswith("type_"))
     fig, (a1, a2) = plt.subplots(1, 2, figsize=(11, 3.8), gridspec_kw={"width_ratios": [1, 2.2]})
     names = [r["variant"] for r in rows]

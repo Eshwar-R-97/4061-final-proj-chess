@@ -14,7 +14,10 @@ DARK_SQ = (60, 95, 150)       # brown
 SKIN = (120, 160, 215)
 
 
-def draw_board(board: chess.Board, size: int = 512, rng=None) -> np.ndarray:
+def draw_board(board: chess.Board, size: int = 512, rng=None, white=(235, 240, 245),
+               outline: bool = True) -> np.ndarray:
+    """`white`/`outline`: piece colour and dark rim; white close to LIGHT_SQ and no outline gives
+    the hard case of light pieces on light squares."""
     sq = size // 8
     img = np.zeros((size, size, 3), np.uint8)
     for r in range(8):
@@ -24,16 +27,19 @@ def draw_board(board: chess.Board, size: int = 512, rng=None) -> np.ndarray:
             if p:
                 centre = (c * sq + sq // 2, r * sq + sq // 2)
                 big = {chess.PAWN: 0.28, chess.KING: 0.4, chess.QUEEN: 0.38}.get(p.piece_type, 0.34)
-                col = (235, 240, 245) if p.color else (35, 30, 30)
+                col = white if p.color else (35, 30, 30)
                 cv2.circle(img, centre, int(sq * big), col, -1, cv2.LINE_AA)
-                cv2.circle(img, centre, int(sq * big), (90, 90, 90), 2, cv2.LINE_AA)
+                if outline:
+                    cv2.circle(img, centre, int(sq * big), (90, 90, 90), 2, cv2.LINE_AA)
+                else:                                   # a faint shading ring, as real pieces have
+                    cv2.circle(img, centre, int(sq * big), tuple(int(v * 0.9) for v in col), 2, cv2.LINE_AA)
     return img
 
 
 def make_video(path: str, moves: list[str], *, fps: int = 8, quiet_frames: int = 12,
                move_frames: int = 6, size=(960, 720), seed: int = 0,
                corners=((250, 640), (760, 610), (690, 120), (300, 140)), no_pause_after=(),
-               start_fen: str = chess.STARTING_FEN) -> np.ndarray:
+               start_fen: str = chess.STARTING_FEN, white=(235, 240, 245), outline: bool = True) -> np.ndarray:
     """Write a video of `moves` (UCI) from `start_fen` (default: the starting position); return the corners used
     (a1, h1, h8, a8 in frame pixels) and save them next to the video. Plies listed in
     `no_pause_after` are followed straight away by the next move (two moves, one quiet moment)."""
@@ -47,7 +53,7 @@ def make_video(path: str, moves: list[str], *, fps: int = 8, quiet_frames: int =
 
     def frame(b: chess.Board, hand_at=None) -> np.ndarray:
         bg = np.full((h, w, 3), (170, 175, 180), np.uint8)
-        top = draw_board(b)
+        top = draw_board(b, white=white, outline=outline)
         warped = cv2.warpPerspective(top, Hinv, (w, h))
         mask = cv2.warpPerspective(np.full((512, 512), 255, np.uint8), Hinv, (w, h))
         img = np.where(mask[..., None] > 0, warped, bg)

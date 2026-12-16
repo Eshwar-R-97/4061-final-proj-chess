@@ -10,6 +10,7 @@ Variants, each run twice: *oracle* (after every accepted move the state is reset
 so each move is scored on its own) and *free* (the tracker's own state, as a user would see it):
   ours+hands   square evidence, quiet moments need no motion and no hand (MediaPipe)
   ours         square evidence, motion only
+  ours, no filter   as ours+hands but without the automatic contrast filter (ablation)
   model        the authors' end-to-end model (Masouris & van Gemert 2024) as per-square evidence
                inside the same tracker  [--with-model; ~3 s per quiet moment]
 and the authors' model alone, frame by frame, on the quiet frames [--with-model]; squares holding
@@ -132,6 +133,8 @@ def main() -> int:
     variants["ours+hands"] = run_variant("ours+hands", args.video, st, truth, out, HandDetector(), start_fen)
     st = base(); st.use_hands = False
     variants["ours"] = run_variant("ours", args.video, st, truth, out, start_fen=start_fen)
+    st = base(); st.enhance = "none"
+    variants["ours, no filter"] = run_variant("ours-nofilter", args.video, st, truth, out, HandDetector(), start_fen)
     if args.with_model:
         st = base(); st.use_hands = True; st.evidence = "model"
         variants["model"] = run_variant("model", args.video, st, truth, out, HandDetector(), start_fen)

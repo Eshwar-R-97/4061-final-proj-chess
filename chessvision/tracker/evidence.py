@@ -28,15 +28,35 @@ def states_of(board) -> np.ndarray:
     return out
 
 
+ENHANCEMENTS = ("none", "clahe", "clahe_strong")
+
+
+def enhance(warped_bgr: np.ndarray, kind: str) -> np.ndarray:
+    """Contrast filter for the state features. CLAHE (contrast-limited adaptive histogram
+    equalisation) on the lightness channel, one tile per square: stretches the small lightness
+    differences between a light piece, its shading rim and a light square."""
+    if kind == "none":
+        return warped_bgr
+    clip = {"clahe": 2.0, "clahe_strong": 4.0}[kind]
+    lab = cv2.cvtColor(warped_bgr, cv2.COLOR_BGR2LAB)
+    lab[..., 0] = cv2.createCLAHE(clipLimit=clip, tileGridSize=(8, 8)).apply(lab[..., 0])
+    return cv2.cvtColor(lab, cv2.COLOR_LAB2BGR)
+
+
 class SquareFeatures:
     """Descriptor per square: Lab mean (3), L std, mean gradient magnitude, dark-pixel fraction,
-    bright-pixel fraction -> 7 numbers. Plus the raw Lab ROI for change detection."""
+    bright-pixel fraction -> 7 numbers, computed after the `enhance` contrast filter. Plus the raw
+    (unfiltered) Lab ROI for change detection: an adaptive filter would make a square's
+    appearance depend on its neighbours, so changes are always measured on the raw image."""
 
-    def __init__(self, inner: float = 0.6, shift: float = 0.0):
+    def __init__(self, inner: float = 0.6, shift: float = 0.0, enhance: str = "none"):
         self.rois = square_rois(WARP, inner, shift)
+        self.enhance = enhance
 
     def __call__(self, warped_bgr: np.ndarray) -> tuple[np.ndarray, list[np.ndarray]]:
-        lab = cv2.cvtColor(warped_bgr, cv2.COLOR_BGR2LAB).astype(np.float32)
+        raw = cv2.cvtColor(warped_bgr, cv2.COLOR_BGR2LAB).astype(np.float32)
+        lab = raw if self.enhance == "none" else \
+            cv2.cvtColor(enhance(warped_bgr, self.enhance), cv2.COLOR_BGR2LAB).astype(np.float32)
         L = lab[..., 0]
         gx = cv2.Sobel(L, cv2.CV_32F, 1, 0, ksize=3)
         gy = cv2.Sobel(L, cv2.CV_32F, 0, 1, ksize=3)
@@ -48,7 +68,7 @@ class SquareFeatures:
             l = p[..., 0]
             feats.append([p[..., 0].mean(), p[..., 1].mean(), p[..., 2].mean(), l.std(),
                           grad[y0:y1, x0:x1].mean(), (l < 60).mean() * 100, (l > 200).mean() * 100])
-            patches.append(p)
+            patches.append(raw[y0:y1, x0:x1])
         return np.array(feats, dtype=np.float32), patches
 
 
@@ -98,16 +118,41 @@ class StateModel:
         return ll - np.log(np.exp(ll).sum(1, keepdims=True))
 
 
-def change_scores(patches: list[np.ndarray], reference: list[np.ndarray]) -> np.ndarray:
-    """Mean absolute Lab difference per square between the current and reference boards."""
-    return np.array([np.abs(p - r).mean() for p, r in zip(patches, reference)], dtype=np.float32)
+def change_scores(patches: list[np.ndarray], reference: list[np.ndarray], tau: float = 12.0) -> np.ndarray:
+    """Per square, the percentage of pixels that changed noticeably since the reference board:
+    per-pixel |ΔL| + |Δa| + |Δb|, minus the board-wide median change (exposure flicker moves
+    every pixel a little), above `tau`. A fraction of pixels, not a mean difference, so a pale
+    piece moving between light squares counts as much as a dark one: it is not how *different*
+    the piece is from the square that matters, but how much of the square changed."""
+    diffs = [np.abs(p - r).sum(-1) for p, r in zip(patches, reference)]
+    base = float(np.median(np.concatenate([d.ravel() for d in diffs])))
+    return np.array([((d - base) > tau).mean() * 100 for d in diffs], dtype=np.float32)
 
 
-def change_probs(d: np.ndarray, floor: float = 6.0) -> np.ndarray:
-    """Turn raw differences into P(changed) with a robust, per-frame threshold: most squares
-    never change, so the median and MAD describe noise (lighting flicker, compression)."""
+def change_probs(d: np.ndarray, floor: float = 20.0) -> np.ndarray:
+    """Turn change percentages into P(changed) with a robust, per-frame threshold: most squares
+    never change, so the median and MAD describe noise (lighting flicker, compression); a
+    changed square must also differ by at least `floor` percentage points."""
     med = float(np.median(d))
     mad = float(np.median(np.abs(d - med))) + 1e-3
     thresh = max(med + 8 * mad, med + floor)
-    width = max(2 * mad, floor / 3)
+    width = max(2 * mad, floor / 4)
     return 1 / (1 + np.exp(-(d - thresh) / width))
+
+
+def separability(feats: np.ndarray, states: np.ndarray, worst: int = 6) -> float:
+    """How well the three states separate on a board whose states are known (the start
+    position): leave-one-out, each square is classified by prototypes fitted on the other 63;
+    margin = log P(true state) - log P(best other state). Returns the mean of the `worst`
+    smallest margins (the squares closest to being confused, typically light pieces on light
+    squares). Higher is better."""
+    margins = []
+    for i in range(64):
+        held_out = states.copy()
+        held_out[i] = -1                                        # matches no state: left out of the fit
+        m = StateModel()
+        m.fit(feats, held_out)
+        lp = m.log_probs(feats[i:i + 1].repeat(64, 0))[i]      # log_probs expects 64 rows
+        others = np.delete(lp, states[i])
+        margins.append(lp[states[i]] - others.max())
+    return float(np.mean(np.sort(margins)[:worst]))
