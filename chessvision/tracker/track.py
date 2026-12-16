@@ -42,6 +42,7 @@ class Settings:
     max_side: int = 1280
     start_sec: float = 0.0         # skip the video before this time (e.g. restart mid-game)
     end_sec: float = 0.0           # stop here (0 = end of video)
+    hands_every_frame: bool = False  # run the hand detector on moving frames too (for the timeline)
 
 
 @dataclass
@@ -83,6 +84,7 @@ class TrackResult:
     start_mismatch: list[str] = field(default_factory=list)   # squares unlike the start position
     end_mismatch: list[str] = field(default_factory=list)     # squares unlike the tracked board at the end
     end_t: float | None = None
+    timeline: list = field(default_factory=list, repr=False)  # per sampled frame, see track()
     evidence: list = field(default_factory=list, repr=False)
 
     def pgn(self) -> str:
@@ -104,6 +106,8 @@ class TrackResult:
         return json.dumps({"video": self.video, "settings": self.settings, "start_t": self.start_t,
                            "start_fen": self.start_fen, "start_mismatch": self.start_mismatch,
                            "end_mismatch": self.end_mismatch, "end_t": self.end_t,
+                           "timeline_fields": ["t", "motion", "hands_in_view", "hand_over_board", "still"],
+                           "timeline": self.timeline,
                            "final_fen": self.final_fen, "moves": [asdict(m) for m in self.moves],
                            "events": [asdict(e) for e in self.events]}, indent=1)
 
@@ -195,8 +199,12 @@ def track(video: str, settings: Settings | None = None, *, truth: list[str] | No
         small = cv2.cvtColor(warp(fr.image, H_motion, 128), cv2.COLOR_BGR2GRAY).astype(np.float32)
         motion = motion_score(small, prev_small) if prev_small is not None else 0.0
         prev_small = small
-        hand = bool(hands.over_board(fr.image, poly)) if hands is not None and motion < st.motion_thresh else False
+        hand, n_hands = False, -1                               # -1: hand detector not run
+        if hands is not None and (motion < st.motion_thresh or st.hands_every_frame):
+            n_hands, hand = hands.check(fr.image, poly)
         still = motion < st.motion_thresh and not hand
+        # timeline: time, motion, hands in view (-1 not checked), hand over board, still
+        res.timeline.append((round(fr.t, 3), round(motion, 1), n_hands, bool(hand), bool(still)))
         if not still:
             quiet_run, evaluated, recent = 0, False, []
             continue

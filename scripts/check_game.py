@@ -53,9 +53,10 @@ def unexplained_moments(res, after_t: float) -> list[dict]:
     return runs
 
 
-def check(video: str, st: Settings, start_ply: int, start_fen: str) -> tuple[dict, list[str]]:
+def check(video: str, st: Settings, start_ply: int, start_fen: str, res=None) -> tuple[dict, list[str]]:
+    """Compare a tracked video with the script. `res`: an existing (free-running) TrackResult."""
     script = rows()[start_ply:]
-    res = track(video, st, start_fen=start_fen)
+    res = res or track(video, st, start_fen=start_fen)
     seen = res.moves
     n_match = 0
     while n_match < min(len(seen), len(script)) and seen[n_match].uci == script[n_match]["uci"]:

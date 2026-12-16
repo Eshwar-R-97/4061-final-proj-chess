@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chess tracker: video review</title>
+<style>
+  :root {
+    --bg: #f6f5f2; --panel: #ffffff; --ink: #1d1d1b; --muted: #6b6a66; --line: #e2e0da;
+    --light-sq: #efdcb6; --dark-sq: #b58863; --last: rgba(246, 214, 90, .75);
+    --ok: #2e8b57; --bad: #d23a2a; --hand: #f08a24; --hand-soft: #f7c58f; --move-zone: #c9c7c0;
+    --accent: #257de0;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+         background: var(--bg); color: var(--ink); }
+  header { display: flex; align-items: center; gap: 16px; padding: 12px 20px; background: var(--panel);
+           border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 16px; margin: 0; font-weight: 650; }
+  select { font: inherit; padding: 5px 8px; border-radius: 6px; border: 1px solid var(--line); background: #fff; }
+  .meta { color: var(--muted); font-size: 12.5px; }
+  main { display: grid; grid-template-columns: minmax(0, 1fr) 420px; gap: 16px; padding: 16px 20px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px; }
+  video { width: 100%; max-height: 62vh; background: #000; border-radius: 6px; display: block; }
+  .controls { display: flex; gap: 8px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+  button { font: inherit; padding: 5px 10px; border-radius: 6px; border: 1px solid var(--line);
+           background: #fff; cursor: pointer; }
+  button:hover { border-color: #bdbab2; }
+  button.on { background: var(--ink); color: #fff; border-color: var(--ink); }
+  .time { font-variant-numeric: tabular-nums; color: var(--muted); margin-left: auto; }
+  #timeline { width: 100%; height: 132px; display: block; margin-top: 10px; cursor: pointer; }
+  .legend { display: flex; gap: 14px; flex-wrap: wrap; font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .legend i { display: inline-block; width: 12px; height: 10px; border-radius: 2px; margin-right: 5px;
+              vertical-align: -1px; }
+  .status { font-size: 13px; margin: 2px 0 8px; min-height: 40px; }
+  .status b { font-size: 16px; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 999px; font-size: 12px; font-weight: 600; }
+  .pill.ok { background: #e3f3ea; color: var(--ok); }
+  .pill.bad { background: #fbe5e2; color: var(--bad); }
+  .pill.hand { background: #fdebd9; color: #b45f10; }
+  .pill.still { background: #eceae4; color: var(--muted); }
+  .boards { display: flex; gap: 10px; align-items: flex-start; }
+  .boards figure { margin: 0; flex: 1; }
+  .boards figcaption { font-size: 12px; color: var(--muted); text-align: center; margin-top: 2px; }
+  svg.board text.pc { font-family: "Apple Symbols", "Segoe UI Symbol", "DejaVu Sans", sans-serif;
+                      dominant-baseline: central; text-anchor: middle; }
+  .engine { margin-top: 8px; font-size: 13px; }
+  .moves { max-height: 300px; overflow: auto; margin-top: 10px; border-top: 1px solid var(--line); }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  td, th { padding: 4px 6px; text-align: left; border-bottom: 1px solid #f0eee9; }
+  th { color: var(--muted); font-weight: 500; position: sticky; top: 0; background: #fff; }
+  tr.mv { cursor: pointer; }
+  tr.mv:hover { background: #f7f6f2; }
+  tr.cur { background: #fff6d6 !important; }
+  td.num { color: var(--muted); font-variant-numeric: tabular-nums; }
+  .ok { color: var(--ok); } .bad { color: var(--bad); }
+  .check { font-size: 12.5px; white-space: pre-wrap; margin: 0; color: var(--ink); }
+  .below { grid-column: 1 / -1; }
+  kbd { border: 1px solid var(--line); border-bottom-width: 2px; border-radius: 4px; padding: 0 4px; font-size: 11px; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Chess tracker · video review</h1>
+  <select id="pick"></select>
+  <span class="meta" id="meta"></span>
+  <span class="meta" style="margin-left:auto"><kbd>space</kbd> play · <kbd>←</kbd><kbd>→</kbd> moves · <kbd>[</kbd><kbd>]</kbd> speed</span>
+</header>
+<main>
+  <section class="card">
+    <video id="vid" controls preload="auto" playsinline></video>
+    <div class="controls">
+      <button id="prev">◀ move</button><button id="next">move ▶</button>
+      <button data-rate="0.5">0.5×</button><button data-rate="1" class="on">1×</button>
+      <button data-rate="2">2×</button><button data-rate="4">4×</button>
+      <span class="time" id="clock">0:00.0</span>
+    </div>
+    <canvas id="timeline"></canvas>
+    <div class="legend">
+      <span><i style="background:var(--hand)"></i>hand over board</span>
+      <span><i style="background:var(--hand-soft)"></i>hand in view (not over board)</span>
+      <span><i style="background:var(--move-zone)"></i>movement</span>
+      <span><i style="background:var(--ok)"></i>move read, as scripted</span>
+      <span><i style="background:var(--bad)"></i>move read, not as scripted</span>
+      <span><i style="background:#8a5cc7"></i>change no legal move explains</span>
+    </div>
+  </section>
+  <aside class="card">
+    <div class="status" id="status"></div>
+    <div class="boards">
+      <figure><svg class="board" id="board" viewBox="0 0 340 340"></svg>
+        <figcaption>tracked position</figcaption></figure>
+      <figure id="scriptFig" style="display:none"><svg class="board" id="sboard" viewBox="0 0 340 340"></svg>
+        <figcaption>script position</figcaption></figure>
+    </div>
+    <div class="engine" id="engine"></div>
+    <div class="controls"><button id="toggleScript">show script board</button>
+      <button id="toggleArrow" class="on">Stockfish arrow</button></div>
+    <div class="moves"><table><thead><tr><th>#</th><th>read</th><th>script</th><th></th><th>time</th></tr></thead>
+      <tbody id="moves"></tbody></table></div>
+  </aside>
+  <section class="card below">
+    <strong>Script check</strong>
+    <pre class="check" id="check"></pre>
+  </section>
+</main>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const DATA = JSON.parse(document.getElementById('data').textContent);
+const GLYPH = {k:'♚', q:'♛', r:'♜', b:'♝', n:'♞', p:'♟'};
+const $ = id => document.getElementById(id);
+const vid = $('vid'), canvas = $('timeline');
+let V = null, showScript = false, showArrow = true, lastKey = '';
+
+function fmt(t) { if (t == null) return '–'; const m = Math.floor(t / 60); return `${m}:${(t - 60 * m).toFixed(1).padStart(4, '0')}`; }
+function moveLabel(ply, san) { return `${Math.floor((ply + 1) / 2)}${ply % 2 ? '.' : '...'} ${san}`; }
+function placement(fen) {
+  const rows = fen.split(' ')[0].split('/'), out = [];
+  for (const r of rows) { const row = []; for (const c of r) { if (/\d/.test(c)) for (let i = 0; i < +c; i++) row.push(null); else row.push(c); } out.push(row); }
+  return out;                                   // out[0] = rank 8
+}
+function sqXY(name) { return [name.charCodeAt(0) - 97, 8 - (+name[1])]; }
+
+function drawBoard(svg, fen, {last = null, arrow = null, diff = []} = {}) {
+  const S = 40, O = 10, P = placement(fen); let h = '';
+  const hl = new Set(last ? [last.slice(0, 2), last.slice(2, 4)] : []);
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+    const name = String.fromCharCode(97 + c) + (8 - r), light = (r + c) % 2 === 0;
+    h += `<rect x="${O + c * S}" y="${r * S}" width="${S}" height="${S}" fill="var(${light ? '--light-sq' : '--dark-sq'})"/>`;
+    if (hl.has(name)) h += `<rect x="${O + c * S}" y="${r * S}" width="${S}" height="${S}" fill="var(--last)"/>`;
+    const p = P[r][c];
+    if (p) { const white = p === p.toUpperCase();
+      h += `<text class="pc" x="${O + c * S + S / 2}" y="${r * S + S / 2 + 1}" font-size="33" fill="${white ? '#fff' : '#1b1b1b'}" stroke="${white ? '#1b1b1b' : 'none'}" stroke-width="1.1" paint-order="stroke">${GLYPH[p.toLowerCase()]}</text>`; }
+  }
+  for (const d of diff) { const [c, r] = sqXY(d);
+    h += `<rect x="${O + c * S + 2}" y="${r * S + 2}" width="${S - 4}" height="${S - 4}" fill="none" stroke="var(--bad)" stroke-width="3"/>`; }
+  if (arrow) { const [c1, r1] = sqXY(arrow.slice(0, 2)), [c2, r2] = sqXY(arrow.slice(2, 4));
+    const x1 = O + c1 * S + S / 2, y1 = r1 * S + S / 2, x2 = O + c2 * S + S / 2, y2 = r2 * S + S / 2;
+    const a = Math.atan2(y2 - y1, x2 - x1), L = Math.hypot(x2 - x1, y2 - y1) - 12;
+    const ex = x1 + L * Math.cos(a), ey = y1 + L * Math.sin(a);
+    h += `<g opacity=".78"><line x1="${x1}" y1="${y1}" x2="${ex}" y2="${ey}" stroke="#2f8f3a" stroke-width="7" stroke-linecap="round"/>
+      <polygon points="${x2},${y2} ${ex - 9 * Math.sin(a)},${ey + 9 * Math.cos(a)} ${ex + 9 * Math.sin(a)},${ey - 9 * Math.cos(a)}" fill="#2f8f3a"/></g>`; }
+  for (let i = 0; i < 8; i++) {
+    h += `<text x="${O + i * S + S / 2}" y="${8 * S + 9}" font-size="9" text-anchor="middle" fill="#6b6a66">${String.fromCharCode(97 + i)}</text>`;
+    h += `<text x="4" y="${i * S + S / 2 + 3}" font-size="9" text-anchor="middle" fill="#6b6a66">${8 - i}</text>`;
+  }
+  svg.innerHTML = h;
+}
+
+function diffSquares(f1, f2) {
+  const a = placement(f1), b = placement(f2), out = [];
+  for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) if (a[r][c] !== b[r][c]) out.push(String.fromCharCode(97 + c) + (8 - r));
+  return out;
+}
+function scriptFen(ply) { return ply === 0 ? DATA.script_start_fen : (DATA.script[ply - 1] || {}).fen; }
+function movesBefore(t) { let k = 0; while (k < V.moves.length && V.moves[k].t <= t + 1e-6) k++; return k; }
+function frameAt(t) {                            // timeline sample nearest to t
+  const T = V.timeline; if (!T.length) return null;
+  let lo = 0, hi = T.length - 1; while (lo < hi) { const m = (lo + hi + 1) >> 1; if (T[m][0] <= t) lo = m; else hi = m - 1; }
+  return T[lo];
+}
+
+function update() {
+  if (!V) return;
+  const t = vid.currentTime, k = movesBefore(t), pos = V.positions[k], mv = k ? V.moves[k - 1] : null;
+  $('clock').textContent = `${fmt(t)} / ${fmt(V.duration)}`;
+  drawTimelineCursor(t);
+  const ply = V.start_ply + k, sFen = scriptFen(ply);
+  const key = `${k}|${showScript}|${showArrow}`;
+  const f = frameAt(t);
+  let live = '';
+  if (V.start_t != null && t < V.start_t) live = '<span class="pill still">waiting for a still start position</span>';
+  else if (f && f[3]) live = '<span class="pill hand">✋ hand over board</span>';
+  else if (f && f[2] > 0) live = '<span class="pill hand" style="opacity:.7">hand in view</span>';
+  else if (f && !f[4]) live = '<span class="pill still">movement</span>';
+  else if (f) live = '<span class="pill still">board still</span>';
+  const match = mv ? (mv.match === true ? '<span class="pill ok">as scripted</span>' : mv.match === false ?
+      `<span class="pill bad">script: ${mv.script_san}</span>` : '<span class="pill still">beyond script</span>') : '';
+  $('status').innerHTML = (mv ? `<b>${moveLabel(mv.ply, mv.san)}</b> &nbsp;read at ${fmt(mv.t)} ${match}`
+      : `<b>Start position</b>${V.start_ply ? ` (after ply ${V.start_ply})` : ''}`) + `<br>${live}`;
+  if (key === lastKey) return;
+  lastKey = key;
+  const diff = sFen ? diffSquares(pos.fen, sFen) : [];
+  drawBoard($('board'), pos.fen, {last: mv && mv.uci, arrow: showArrow ? pos.best_uci : null, diff});
+  $('scriptFig').style.display = showScript ? '' : 'none';
+  if (showScript && sFen) drawBoard($('sboard'), sFen, {last: ply ? DATA.script[ply - 1].uci : null, diff});
+  const side = pos.fen.split(' ')[1] === 'w' ? 'White' : 'Black';
+  $('engine').innerHTML = pos.best_san ? `${side} to move · Stockfish: <b>${pos.best_san}</b> (${pos.score})` : pos.score;
+  if (diff.length) $('engine').innerHTML += `<br><span class="bad">Differs from the script on ${diff.join(' ')}</span>`;
+  document.querySelectorAll('#moves tr').forEach((tr, i) => tr.classList.toggle('cur', i === k - 1));
+  const cur = document.querySelector('#moves tr.cur'); if (cur) cur.scrollIntoView({block: 'nearest'});
+}
+
+// ---- timeline ----
+let tlImage = null;
+function drawTimeline() {
+  const dpr = window.devicePixelRatio || 1, W = canvas.clientWidth, H = canvas.clientHeight;
+  canvas.width = W * dpr; canvas.height = H * dpr;
+  const g = canvas.getContext('2d'); g.scale(dpr, dpr); g.clearRect(0, 0, W, H);
+  const L = 86, R = W - 8, D = Math.max(V.duration, 1), x = t => L + (R - L) * t / D;
+  const lanes = [['hands', 8], ['movement', 34], ['moves', 60]], lh = 20;
+  g.font = '11px -apple-system, sans-serif'; g.fillStyle = '#6b6a66'; g.textBaseline = 'middle';
+  for (const [n, y] of lanes) { g.fillText(n, 6, y + lh / 2); g.fillStyle = '#f1efea'; g.fillRect(L, y, R - L, lh); g.fillStyle = '#6b6a66'; }
+  const T = V.timeline;
+  for (let i = 0; i < T.length; i++) {
+    const [t, , nh, over, still] = T[i], t2 = i + 1 < T.length ? T[i + 1][0] : t + 0.125, w = Math.max(1, x(t2) - x(t));
+    if (over) { g.fillStyle = getComputedStyle(document.body).getPropertyValue('--hand'); g.fillRect(x(t), 8, w, lh); }
+    else if (nh > 0) { g.fillStyle = getComputedStyle(document.body).getPropertyValue('--hand-soft'); g.fillRect(x(t), 8, w, lh); }
+    if (!still) { g.fillStyle = '#c9c7c0'; g.fillRect(x(t), 34, w, lh); }
+  }
+  for (const e of V.events) if (!e.accepted && e.n_changed > 0 && (e.residual > 0 || !e.decision.length)) {
+    g.fillStyle = '#8a5cc7'; g.beginPath(); g.moveTo(x(e.t), 60 + lh); g.lineTo(x(e.t) - 4, 60 + lh + 7); g.lineTo(x(e.t) + 4, 60 + lh + 7); g.fill();
+  }
+  for (const m of V.moves) {
+    g.fillStyle = m.match === false ? '#d23a2a' : m.match === true ? '#2e8b57' : '#6b6a66';
+    g.fillRect(x(m.t) - 1, 60, 3, lh);
+  }
+  g.fillStyle = '#6b6a66'; g.textBaseline = 'top';
+  const step = D > 600 ? 60 : D > 180 ? 30 : D > 60 ? 10 : 5;
+  for (let t = 0; t <= D; t += step) { g.fillRect(x(t), 96, 1, 4); g.fillText(fmt(t).replace(/\.0$/, ''), x(t) - 10, 103); }
+  if (V.start_t != null) { g.fillStyle = '#257de0'; g.fillRect(x(V.start_t), 4, 2, 84); }
+  tlImage = g.getImageData(0, 0, canvas.width, canvas.height);
+  canvas._x = x; canvas._L = L; canvas._R = R; canvas._D = D;
+}
+function drawTimelineCursor(t) {
+  if (!tlImage) return;
+  const g = canvas.getContext('2d'); g.putImageData(tlImage, 0, 0);
+  const dpr = window.devicePixelRatio || 1; g.save(); g.scale(dpr, dpr);
+  g.fillStyle = '#1d1d1b'; g.fillRect(canvas._x(t) - 1, 2, 2, 92); g.restore();
+}
+canvas.addEventListener('click', ev => {
+  const r = canvas.getBoundingClientRect(), px = ev.clientX - r.left;
+  vid.currentTime = Math.max(0, Math.min(canvas._D, (px - canvas._L) / (canvas._R - canvas._L) * canvas._D));
+});
+
+// ---- video selection ----
+function load(i) {
+  V = DATA.videos[i]; lastKey = '';
+  vid.src = encodeURI(V.src);
+  $('meta').textContent = `${V.size} · ${fmt(V.duration)} · ${V.moves.length} moves read`;
+  $('moves').innerHTML = V.moves.map(m => `<tr class="mv" data-t="${m.t}"><td class="num">${m.ply}</td>
+      <td>${moveLabel(m.ply, m.san)}</td><td class="${m.match === false ? 'bad' : ''}">${m.script_san || '–'}</td>
+      <td class="${m.match ? 'ok' : 'bad'}">${m.match === true ? '✓' : m.match === false ? '✗' : ''}</td>
+      <td class="num">${fmt(m.t)}</td></tr>`).join('');
+  document.querySelectorAll('#moves tr').forEach(tr => tr.onclick = () => { vid.currentTime = Math.max(0, +tr.dataset.t - 2); vid.play(); });
+  let txt = V.check_lines.join('\n');
+  if (V.start_mismatch.length > 2) txt += `\nStart position mismatch on: ${V.start_mismatch.join(' ')}`;
+  $('check').textContent = txt;
+  drawTimeline(); update();
+}
+DATA.videos.forEach((v, i) => $('pick').insertAdjacentHTML('beforeend', `<option value="${i}">${v.name}</option>`));
+$('pick').onchange = e => load(+e.target.value);
+
+function jump(dir) {
+  const t = vid.currentTime, ts = V.moves.map(m => m.t);
+  const target = dir > 0 ? ts.find(x => x > t + 0.05) : [...ts].reverse().find(x => x < t - 0.3);
+  if (target != null) vid.currentTime = dir > 0 ? target : target;
+}
+$('prev').onclick = () => jump(-1); $('next').onclick = () => jump(1);
+document.querySelectorAll('[data-rate]').forEach(b => b.onclick = () => setRate(+b.dataset.rate));
+function setRate(r) { vid.playbackRate = r; document.querySelectorAll('[data-rate]').forEach(b => b.classList.toggle('on', +b.dataset.rate === r)); }
+$('toggleScript').onclick = e => { showScript = !showScript; e.target.classList.toggle('on', showScript); lastKey = ''; update(); };
+$('toggleArrow').onclick = e => { showArrow = !showArrow; e.target.classList.toggle('on', showArrow); lastKey = ''; update(); };
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'SELECT') return;
+  if (e.key === ' ') { e.preventDefault(); vid.paused ? vid.play() : vid.pause(); }
+  else if (e.key === 'ArrowRight') { e.preventDefault(); jump(1); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); jump(-1); }
+  else if (e.key === ']' || e.key === '[') { const rates = [0.5, 1, 2, 4]; let i = rates.indexOf(vid.playbackRate);
+    i = Math.max(0, Math.min(3, (i < 0 ? 1 : i) + (e.key === ']' ? 1 : -1))); setRate(rates[i]); }
+});
+vid.addEventListener('error', () => {
+  $('status').innerHTML = `<span class="bad"><b>This browser cannot play ${V.name}.</b><br>Convert it to H.264 .mp4:
+    python data/capture/convert_mov.py, then rerun python -m scripts.viewer.</span>`;
+});
+vid.addEventListener('timeupdate', update); vid.addEventListener('seeked', update);
+(function loop() { if (!vid.paused) update(); requestAnimationFrame(loop); })();
+window.addEventListener('resize', () => { if (V) { drawTimeline(); update(); } });
+load(0);
+</script>
+</body>
+</html>

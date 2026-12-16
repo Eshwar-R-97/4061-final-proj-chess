@@ -51,8 +51,12 @@ class HandDetector:
         return [np.array([[p.x * w, p.y * h] for p in hand], dtype=np.float32) for hand in res.hand_landmarks]
 
     def over_board(self, bgr: np.ndarray, polygon: np.ndarray) -> bool:
+        return self.check(bgr, polygon)[1]
+
+    def check(self, bgr: np.ndarray, polygon: np.ndarray) -> tuple[int, bool]:
+        """(number of hands in view, whether any of them is over the board polygon)."""
         poly = polygon.reshape(-1, 1, 2).astype(np.float32)
-        for hand in self.landmarks(bgr):
-            if any(cv2.pointPolygonTest(poly, (float(x), float(y)), False) >= 0 for x, y in hand):
-                return True
-        return False
+        found = self.landmarks(bgr)
+        over = any(cv2.pointPolygonTest(poly, (float(x), float(y)), False) >= 0
+                   for hand in found for x, y in hand)
+        return len(found), over
